@@ -252,6 +252,12 @@ details summary::-webkit-details-marker{display:none}
   </section>
 
   <section class="card">
+    <h2>Aufnahmen verwalten</h2>
+    <div id="manage"></div>
+    <p class="muted" style="margin:8px 0 0">Zum Löschen zweimal tippen. Geladene Dateien werden nur aus dem Vergleich entfernt, die Datei in iCloud bleibt.</p>
+  </section>
+
+  <section class="card">
     <h2 id="profHead">Höhenprofil</h2>
     <canvas id="chProf" height="160"></canvas>
     <div class="legend"><span style="--c:color-mix(in srgb,var(--accent) 30%,transparent)">Abfahrt</span><span>Rest = Lift / Pause</span></div>
@@ -703,9 +709,37 @@ const db = {
   },
   put(o) { return this.tx("readwrite", s => s.put(o)); },
   get(id) { return this.tx("readonly", s => s.get(id)); },
-  clear() { return this.tx("readwrite", s => s.clear()); }
+  clear() { return this.tx("readwrite", s => s.clear()); },
+  del(id) { return this.tx("readwrite", s => s.delete(id)); }
 };
 let runs = load("skisense.runs", []);
+const nextNr = () => runs.filter(r => dstr(r.start) === dstr(Date.now())).length + 1;
+function renumber(k) { let i = 1; for (const r of runs) if (dstr(r.start) === k) r.nr = i++; }
+// Zweimal tippen zum Löschen (keine Systemdialoge)
+function armed(btn, label) {
+  if (btn.dataset.arm === "1") return true;
+  btn.dataset.arm = "1"; const old = btn.textContent; btn.textContent = label || "Sicher?"; btn.classList.add("danger");
+  setTimeout(() => { if (btn.isConnected) { btn.dataset.arm = ""; btn.textContent = old; btn.classList.remove("danger"); } }, 4000);
+  return false;
+}
+async function deleteRun(id) {
+  const m = runs.find(r => r.id == id); if (!m) return;
+  const k = dstr(m.start);
+  runs = runs.filter(r => r.id != id); renumber(k); save("skisense.runs", runs);
+  delete rawCache[id]; await db.del(+id);
+  if (currentSummary && currentSummary.id == id) { currentSummary = null; $("#sumCard").classList.add("hidden"); }
+  log(`Abfahrt vom ${dayLabel(k)} ${tstr(m.start)} gelöscht`, "warn");
+  renderRuns(); render();
+}
+async function deleteDay(k) {
+  const ids = runs.filter(r => dstr(r.start) === k).map(r => r.id);
+  runs = runs.filter(r => dstr(r.start) !== k); save("skisense.runs", runs);
+  for (const id of ids) { delete rawCache[id]; await db.del(id); }
+  await db.del("gps-" + k); if (k === dstr(Date.now()) && !recorder.day && !recorder.run) gps.track = [];
+  if (currentSummary && dstr(currentSummary.start) === k) { currentSummary = null; $("#sumCard").classList.add("hidden"); }
+  log(`Skitag ${dayLabel(k)} gelöscht (${ids.length} Abfahrten)`, "warn");
+  renderRuns(); render();
+}
 const rawCache = {};
 async function getRaw(id) { return rawCache[id] || (rawCache[id] = await db.get(id)); }
 
@@ -750,7 +784,7 @@ const recorder = {
       run.gps = gps.track.filter(f => f[0] >= run.start);
     }
     this.run = run; this.state = "run"; this.resumeAt = now;
-    log(`Abfahrt ${runs.length + 1} gestartet${withPre ? " (inkl. 15 s davor)" : ""}`, "ok"); render();
+    log(`Abfahrt ${nextNr()} gestartet${withPre ? " (inkl. 15 s davor)" : ""}`, "ok"); render();
   },
   finishRun(endT, userTap) {
     const run = this.run; this.run = null; if (!run) return null;
@@ -761,7 +795,7 @@ const recorder = {
     if (run.auto && !userTap && m.n < 4 && !(m.hm != null && m.hm >= 15)) {
       log(`Kurzer Abschnitt ohne Abfahrt verworfen (${m.n} Kurven, ${fmt(m.hm, 0)} Hm)`, "warn"); render(); return null;
     }
-    const meta = buildMeta(run, m, runs.length + 1), nr = meta.nr;
+    const meta = buildMeta(run, m, nextNr()), nr = meta.nr;
     runs.push(meta); save("skisense.runs", runs); rawCache[run.id] = run;
     log(`Abfahrt ${nr} beendet: ${m.n} Kurven, ${fmt(m.hm, 0)} Hm, ${meta.rows} Messwerte`, "ok");
     showSummary(meta, m); renderRuns(); render();
@@ -830,8 +864,8 @@ function localDay(k, track) {
   const R = runs.filter(r => dstr(r.start) === k);
   if (recorder.run && dstr(recorder.run.start) === k) {
     const cur = recorder.run, m = analyze(Object.assign({}, cur, { end: Date.now() }));
-    R.push(buildMeta(Object.assign({}, cur, { end: Date.now() }), m, runs.length + 1));
-    log(`Laufende Abfahrt ${runs.length + 1} ist im Export enthalten (Stand jetzt)`);
+    R.push(buildMeta(Object.assign({}, cur, { end: Date.now() }), m, nextNr()));
+    log(`Laufende Abfahrt ${nextNr()} ist im Export enthalten (Stand jetzt)`);
   }
   const turns = [];
   for (const r of R) for (const t of (r.turns || [])) turns.push({ run: r.nr, t: t[0], dir: t[1], peak: t[2], l: t[3], r: t[4], g: t[5], dur: t[6], spd: t[7], alt: t[8] });
@@ -986,7 +1020,7 @@ function renderRuns() {
   $("#runs").innerHTML = list.slice().reverse().map(r => `<div class="run">
     <div class="n">${r.nr}</div>
     <div class="m"><b>${r.n} Kurven</b> · ${mmss(r.dur)} · ${fmt(r.hm, 0, " Hm")} · ${fmt(r.vmax, 0, " km/h")}<br><span class="muted">${tstr(r.start)} Uhr · Ø ${fmt(r.avgL, 0, "°")} L / ${fmt(r.avgR, 0, "°")} R</span></div>
-    <button class="small" data-show="${r.id}">Ansehen</button></div>`).join("");
+    <button class="small" data-show="${r.id}">Ansehen</button><button class="small" data-del="${r.id}" aria-label="Abfahrt löschen">🗑</button></div>`).join("");
 }
 function render() {
   const now = Date.now();
@@ -1033,7 +1067,7 @@ function render() {
   rb.textContent = recorder.day ? "■ Skitag beenden" : recorder.run ? "■ Abfahrt beenden" : auto ? "▶ Skitag starten" : "▶ Abfahrt starten";
   rb.className = busy ? "danger" : "primary";
   $("#runHead").textContent = auto || recorder.day ? "Skitag" : "Abfahrt";
-  $("#runInfo").textContent = recorder.day ? (recorder.state === "lift" ? "pausiert – Lift" : `Abfahrt ${runs.length + 1} läuft`) : recorder.run ? `Nr. ${runs.length + 1}` : "";
+  $("#runInfo").textContent = recorder.day ? (recorder.state === "lift" ? "pausiert – Lift" : `Abfahrt ${nextNr()} läuft`) : recorder.run ? `Nr. ${nextNr()}` : "";
   const fb = $("#forceBtn"); fb.classList.toggle("hidden", !recorder.day); fb.textContent = recorder.state === "lift" ? "▶ Jetzt fortsetzen" : "⏸ Jetzt pausieren";
   const e = liveEdge();
   $("#lvEdge").textContent = e == null ? "–" : deg(e);
@@ -1106,6 +1140,14 @@ const dash = {
     $("#lrBars").innerHTML = D.length ? D.map(x => `<div style="margin-bottom:10px"><div class="muted"><span class="sw" style="--c:var(${x.cv})"></span>${dayLabel(x.d.key)} · Symmetrie ${fmt(x.st.sym, 0, " %")}</div>
       <div class="cmp" style="margin-top:4px"><span>links</span><div class="track"><i style="width:${(x.st.aL || 0) / mx * 100}%;background:var(--l)"></i></div><b>${fmt(x.st.aL, 0, "°")}</b>
       <span>rechts</span><div class="track"><i style="width:${(x.st.aR || 0) / mx * 100}%;background:var(--r)"></i></div><b>${fmt(x.st.aR, 0, "°")}</b></div></div>`).join("") : '<span class="muted">Keinen Tag ausgewählt.</span>';
+    // Aufnahmen verwalten
+    $("#manage").innerHTML = D.length ? D.map(x => {
+      const file = x.d.src === "Datei";
+      return `<div style="margin-bottom:12px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="flex:1"><span class="sw" style="--c:var(${x.cv})"></span>${dayLabel(x.d.key)}${file ? " · Datei" : ""}</b>
+        <button class="small" data-mday="${x.d.key}">${file ? "Entfernen" : "Tag löschen"}</button></div>
+        <div class="runs">${x.d.runs.map(r => `<div class="run"><div class="n">${r.nr}</div><div class="m">${tstr(r.start)} · ${r.n} Kurven · ${mmss(r.dur || 0)}${r.hm != null ? " · " + fmt(r.hm, 0, " Hm") : ""}</div>
+        <button class="small" data-mrun="${x.d.key}|${file ? "f" + r.nr : r.id}" aria-label="Abfahrt löschen">🗑</button></div>`).join("") || '<div class="muted">Keine Abfahrten.</div>'}</div></div>`;
+    }).join("") : '<span class="muted">Keinen Tag ausgewählt.</span>';
     // Höhenprofil & Tabelle erster Tag
     const p = D[0];
     $("#profHead").textContent = p ? `Höhenprofil ${dayLabel(p.d.key)}` : "Höhenprofil";
@@ -1224,8 +1266,32 @@ $("#sumExport").addEventListener("click", async () => {
 });
 $("#dayExport").addEventListener("click", () => exportDay(dstr(Date.now())));
 $("#runs").addEventListener("click", ev => {
+  const del = ev.target.closest("[data-del]");
+  if (del) { if (recorder.run && recorder.run.id == del.dataset.del) return; if (armed(del, "Löschen?")) deleteRun(del.dataset.del); return; }
   const s = ev.target.dataset.show; if (!s) return;
   const m = runs.find(r => r.id == s); if (m) { showSummary(m); getRaw(m.id); $("#sumCard").scrollIntoView({ behavior: "smooth" }); }
+});
+$("#manage").addEventListener("click", async ev => {
+  const bd = ev.target.closest("[data-mday]"), br = ev.target.closest("[data-mrun]");
+  if (bd) {
+    const k = bd.dataset.mday, d = dash.cache[k]; if (!d) return;
+    if (d.src === "Datei") { delete dash.files[k]; dash.sel = dash.sel.filter(x => x !== k); save("skisense.dashsel", dash.sel); log(`Tages-Log ${dayLabel(k)} aus dem Vergleich entfernt`); dash.open(); return; }
+    if (recorder.day || recorder.run) { if (k === dstr(Date.now())) { log("Heutigen Tag erst nach „Skitag beenden“ löschen", "warn"); return; } }
+    if (!armed(bd, "Ganzen Tag löschen?")) return;
+    await deleteDay(k); dash.sel = dash.sel.filter(x => x !== k); save("skisense.dashsel", dash.sel); dash.open();
+  } else if (br) {
+    if (!armed(br, "Löschen?")) return;
+    const [k, ref] = br.dataset.mrun.split("|"), d = dash.cache[k];
+    if (ref.startsWith("f")) {
+      const nr = +ref.slice(1), f = dash.files[k]; if (!f) return;
+      f.runs = f.runs.filter(r => r.nr !== nr); f.turns = f.turns.filter(t => t.run !== nr);
+      log(`Abfahrt ${nr} aus geladenem Log ${dayLabel(k)} entfernt`);
+    } else {
+      if (recorder.run && recorder.run.id == ref) return;
+      await deleteRun(ref);
+    }
+    dash.open();
+  }
 });
 $("#dayChips").addEventListener("click", ev => { const b = ev.target.closest("[data-day]"); if (b) dash.toggle(b.dataset.day); });
 $("#fileIn").addEventListener("change", async ev => {
