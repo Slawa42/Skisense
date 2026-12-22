@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0f14">
+<title>SkiSense – Ski-Tracking</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--text:#0f1720;--muted:#5b6675;--line:#e1e6ed;--accent:#1f6feb;--ok:#1a9b5a;--warn:#b77d00;--bad:#d1372e;--l:#2a78d6;--r:#e0702f;--chip:#eef2f7;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0f14;--card:#151b23;--text:#e8edf3;--muted:#93a0b0;--line:#26303c;--accent:#4c8dff;--ok:#2fbf74;--warn:#e0a82e;--bad:#f0605a;--l:#5a9cf0;--r:#f08a4c;--chip:#1d2530}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-text-size-adjust:100%;padding-bottom:calc(28px + env(safe-area-inset-bottom));font-size:16px;line-height:1.4}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em;flex:1}
+.pill{font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--chip);color:var(--muted);white-space:nowrap}
+.pill.ok{color:var(--ok)}.pill.rec{background:var(--bad);color:#fff}.pill.warn{color:var(--warn)}
+main{padding:12px;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.banner{border-radius:12px;padding:10px 12px;font-size:14px;background:var(--chip)}
+.banner.bad{background:color-mix(in srgb,var(--bad) 14%,var(--card));color:var(--text)}
+.banner.warn{background:color-mix(in srgb,var(--warn) 16%,var(--card))}
+.hidden{display:none!important}
+.sensors{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sensor{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.sensor .top{display:flex;align-items:center;gap:6px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
+.dot.connected{background:var(--ok)}.dot.connecting{background:var(--warn);animation:pulse 1s infinite}.dot.lost{background:var(--bad);animation:pulse .6s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.kv{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.kv b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.bar{position:relative;height:8px;border-radius:4px;background:var(--chip);overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;left:50%;width:0;border-radius:4px}
+.bar:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--muted)}
+.frame{font-family:var(--mono);font-size:10px;color:var(--muted);word-break:break-all;min-height:26px}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:11px 14px;background:var(--chip);color:var(--text);cursor:pointer;min-height:44px}
+button.primary{background:var(--accent);color:#fff}
+button.danger{background:var(--bad);color:#fff}
+button:disabled{opacity:.45}
+button.small{min-height:36px;padding:7px 10px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>button{flex:1}
+#runBtn{width:100%;font-size:20px;min-height:68px;border-radius:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.stat{background:var(--chip);border-radius:12px;padding:8px 10px}
+.stat .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v small{font-size:13px;font-weight:600;color:var(--muted)}
+canvas{width:100%;display:block}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.tip{border-left:4px solid var(--accent);background:var(--chip);border-radius:8px;padding:10px 12px;margin-top:8px;font-size:15px}
+.cmp{display:grid;grid-template-columns:auto 1fr auto;gap:6px 8px;align-items:center;font-size:14px;margin-top:10px}
+.cmp .track{height:10px;background:var(--chip);border-radius:5px;overflow:hidden}
+.cmp .track i{display:block;height:100%;border-radius:5px}
+.runs{display:flex;flex-direction:column;gap:6px}
+.run{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px}
+.run .n{font-weight:700;width:28px;color:var(--muted)}
+.run .m{flex:1;font-size:14px}
+.run .m b{font-size:15px}
+#log{font-family:var(--mono);font-size:11px;max-height:240px;overflow:auto;background:var(--chip);border-radius:10px;padding:8px;white-space:pre-wrap;word-break:break-all}
+#log .ok{color:var(--ok)}#log .bad{color:var(--bad)}#log .warn{color:var(--warn)}#log .tx{color:var(--accent)}#log .rx{color:var(--r)}
+.set{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);gap:10px;font-size:15px}
+.set:last-child{border-bottom:0}
+.set small{display:block;color:var(--muted);font-size:12px}
+select,input[type=number]{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+details summary{cursor:pointer;list-style:none}
+details summary::-webkit-details-marker{display:none}
+.muted{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>SkiSense</h1>
+  <span id="pill" class="pill">0/2 Sensoren</span>
+</header>
+
+<main>
+  <div id="bannerBle" class="banner bad hidden">Bluetooth ist in diesem Browser nicht verfügbar. Öffne die Seite in einer Web-Bluetooth-App (z. B. BLE Link oder Bluefy) über eine https-Adresse – oder teste mit dem <b>Demo-Modus</b> unten in den Einstellungen.</div>
+  <div id="bannerDemo" class="banner hidden">Demo-Modus aktiv: Die Sensoren werden simuliert und senden echte WitMotion-Datenpakete, damit du alles ausprobieren kannst.</div>
+  <div id="bannerHealth" class="banner warn hidden"></div>
+
+  <!-- Sensoren -->
+  <section class="card">
+    <h2>Sensoren <button class="small" id="calBtn">Kalibrieren</button></h2>
+    <div class="sensors">
+      <div class="sensor" data-side="L">
+        <div class="top"><span class="dot" id="dot-L"></span>Links</div>
+        <div class="kv">Gerät <b id="dev-L">–</b></div>
+        <div class="kv">Einbaulage <b id="geo-L">Standard</b></div>
+        <div class="kv">Status <b id="st-L">getrennt</b></div>
+        <div class="kv">Datenrate <b id="rate-L">–</b></div>
+        <div class="kv">Pakete <b id="pk-L">0</b></div>
+        <div class="kv">Letzte Daten <b id="age-L">–</b></div>
+        <div class="kv">Akku <b id="bat-L">–</b></div>
+        <div class="kv">Kantwinkel <b id="val-L">–</b></div>
+        <div class="bar"><i id="bar-L"></i></div>
+        <div class="frame" id="frame-L"></div>
+        <button class="small primary" id="btn-L">Verbinden</button>
+        <button class="small" id="wiz-L">Einrichten</button>
+      </div>
+      <div class="sensor" data-side="R">
+        <div class="top"><span class="dot" id="dot-R"></span>Rechts</div>
+        <div class="kv">Gerät <b id="dev-R">–</b></div>
+        <div class="kv">Einbaulage <b id="geo-R">Standard</b></div>
+        <div class="kv">Status <b id="st-R">getrennt</b></div>
+        <div class="kv">Datenrate <b id="rate-R">–</b></div>
+        <div class="kv">Pakete <b id="pk-R">0</b></div>
+        <div class="kv">Letzte Daten <b id="age-R">–</b></div>
+        <div class="kv">Akku <b id="bat-R">–</b></div>
+        <div class="kv">Kantwinkel <b id="val-R">–</b></div>
+        <div class="bar"><i id="bar-R"></i></div>
+        <div class="frame" id="frame-R"></div>
+        <button class="small primary" id="btn-R">Verbinden</button>
+        <button class="small" id="wiz-R">Einrichten</button>
+      </div>
+    </div>
+    <p class="muted" style="margin:10px 0 0">Einmalig je Sensor „Einrichten“ – erkennt die Einbaulage am Schuh. Danach reicht vor dem Start „Kalibrieren“ (gerade stehen, Ski flach).</p>
+  </section>
+
+  <!-- Einrichtung -->
+  <section class="card hidden" id="wizCard">
+    <h2><span id="wizTitle">Einrichtung</span> <span class="muted" id="wizStep" style="text-transform:none;letter-spacing:0"></span></h2>
+    <div id="wizText" style="font-size:17px"></div>
+    <div class="bar" style="height:12px;margin:12px 0"><i id="wizBar" style="background:var(--accent);left:0"></i></div>
+    <div class="row"><button class="primary" id="wizNext">Weiter</button><button id="wizCancel">Abbrechen</button></div>
+  </section>
+
+  <!-- Abfahrt -->
+  <section class="card">
+    <h2>Abfahrt <span id="runInfo" class="muted" style="text-transform:none;letter-spacing:0"></span></h2>
+    <button id="runBtn" class="primary">▶ Abfahrt starten</button>
+    <div id="runMsg" class="muted" style="margin-top:8px"></div>
+    <div class="stats">
+      <div class="stat"><div class="v" id="lvTime">0:00</div><div class="k">Zeit</div></div>
+      <div class="stat"><div class="v" id="lvTurns">0</div><div class="k">Kurven</div></div>
+      <div class="stat"><div class="v" id="lvEdge">–</div><div class="k">Kantwinkel jetzt</div></div>
+    </div>
+    <div style="margin-top:10px"><canvas id="live" height="90"></canvas></div>
+    <div class="legend"><span style="--c:var(--l)">Linkskurve</span><span style="--c:var(--r)">Rechtskurve</span><span class="muted">Live-Signal der letzten 20 s</span></div>
+  </section>
+
+  <!-- Auswertung -->
+  <section class="card hidden" id="sumCard">
+    <h2><span id="sumTitle">Letzte Abfahrt</span> <button class="small" id="sumExport">CSV ↗︎</button></h2>
+    <div class="stats" id="sumStats"></div>
+    <div class="cmp" id="sumCmp"></div>
+    <div style="margin-top:12px"><canvas id="chart" height="150"></canvas></div>
+    <div class="legend"><span style="--c:var(--l)">Linkskurve</span><span style="--c:var(--r)">Rechtskurve</span><span class="muted">Punkte = Kurvenscheitel</span></div>
+    <div id="sumTips"></div>
+  </section>
+
+  <!-- Heute -->
+  <section class="card">
+    <h2>Heute <button class="small" id="dayExport">Tag exportieren ↗︎</button></h2>
+    <div class="runs" id="runs"><div class="muted">Noch keine Abfahrten.</div></div>
+  </section>
+
+  <!-- Log -->
+  <section class="card">
+    <details open>
+      <summary><h2 style="margin:0">Verbindung &amp; Datenaustausch <span class="muted" style="text-transform:none;letter-spacing:0">▾</span></h2></summary>
+      <div id="log" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:8px"><button class="small" id="diagBtn">Diagnose für Claude exportieren ↗︎</button></div>
+    </details>
+  </section>
+
+  <!-- Einstellungen -->
+  <section class="card">
+    <h2>Einstellungen</h2>
+    <div class="set"><div>Demo-Modus<small>Simulierte Sensoren zum Ausprobieren</small></div><input type="checkbox" id="setDemo"></div>
+    <div class="set"><div>Abtastrate<small>Höher = genauer, mehr Akkuverbrauch</small></div><select id="setRate"><option value="20">20 Hz</option><option value="50">50 Hz</option><option value="100">100 Hz</option><option value="200">200 Hz</option></select></div>
+    <div class="set"><div>Alle Geräte in der Suche zeigen<small>Falls der Sensor nicht mit „WT“ erscheint</small></div><input type="checkbox" id="setAll"></div>
+    <div class="set"><div>Links: Richtung umkehren</div><input type="checkbox" id="setInvL"></div>
+    <div class="set"><div>Rechts: Richtung umkehren</div><input type="checkbox" id="setInvR"></div>
+    <div class="set"><div>Kurvenschwelle<small>Ab diesem Kantwinkel zählt eine Kurve</small></div><div><input type="number" id="setThr" min="3" max="25" step="1" style="width:64px"> °</div></div>
+    <div class="set"><div>Nach jeder Abfahrt exportieren<small>Öffnet direkt „In Dateien sichern“ (iCloud)</small></div><input type="checkbox" id="setAuto"></div>
+    <div class="set"><div>GPS aufzeichnen<small>Strecke und Höchsttempo</small></div><input type="checkbox" id="setGps"></div>
+    <div class="set"><div>Bildschirm wach halten<small>Während der Abfahrt</small></div><input type="checkbox" id="setWake"></div>
+    <div class="set"><div>Alle Daten löschen</div><button class="small danger" id="clearBtn">Löschen</button></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+/* ---------- Grundlagen ---------- */
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const hex = b => Array.from(b, x => x.toString(16).padStart(2, "0")).join(" ").toUpperCase();
+const deg = a => { const r = Math.round(a); return `${r > 0 ? "+" : ""}${r === 0 ? 0 : r}°`; };
+const pad = n => String(n).padStart(2, "0");
+const mmss = s => `${Math.floor(s / 60)}:${pad(Math.floor(s % 60))}`;
+function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// WitMotion BLE 5.0 (WT9011DCL / WT901BLECL)
+const UUID = {
+  svc: "0000ffe5-0000-1000-8000-00805f9a34fb",
+  notify: "0000ffe4-0000-1000-8000-00805f9a34fb",
+  write: "0000ffe9-0000-1000-8000-00805f9a34fb"
+};
+const RATE_CODE = { 10: 0x06, 20: 0x07, 50: 0x08, 100: 0x09, 200: 0x0A };
+// Akku-Tabelle laut WitMotion (Register 0x64)
+const BAT = [[3.96, 100], [3.93, 90], [3.87, 75], [3.82, 60], [3.79, 50], [3.77, 40], [3.73, 30], [3.70, 20], [3.68, 15], [3.50, 10], [3.40, 5]];
+const batPct = v => { for (const [u, p] of BAT) if (v >= u) return p; return 0; };
+/* ---------- Geometrie: Kantwinkel unabhängig von der Einbaulage ---------- */
+const RAD = Math.PI / 180, DEG = 180 / Math.PI;
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+// Lotrichtung im Sensor-Koordinatensystem aus Roll/Pitch (Drehfolge Z-Y-X wie WitMotion)
+const downVec = s => { const r = s[7] * RAD, p = s[8] * RAD; return [-Math.sin(p), Math.sin(r) * Math.cos(p), Math.cos(r) * Math.cos(p)]; };
+const GEO_DEFAULT = { d0: [0, 0, 1], n: [-1, 0, 0], inv: false, wiz: false };
+function edgeAngle(geo, s) {
+  const d = downVec(s), n = geo.n, k = dot(d, n);
+  const dp = norm([d[0] - k * n[0], d[1] - k * n[1], d[2] - k * n[2]]);
+  return Math.atan2(dot(n, cross(geo.d0, dp)), dot(geo.d0, dp)) * DEG * (geo.inv ? -1 : 1);
+}
+
+const settings = Object.assign(
+  { rate: 50, showAll: false, thr: 8, autoExport: false, gps: true, wake: true, demo: !navigator.bluetooth },
+  load("skisense.settings", {})
+);
+
+/* ---------- Log ---------- */
+const logLines = [];
+function log(msg, cls = "") {
+  const t = new Date().toLocaleTimeString("de-DE");
+  logLines.push({ t, msg, cls });
+  if (logLines.length > 150) logLines.shift();
+  const el = $("#log");
+  const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 30;
+  el.innerHTML = logLines.map(l => `<div class="${l.cls}">${l.t}  ${l.msg.replace(/</g, "&lt;")}</div>`).join("");
+  if (atBottom) el.scrollTop = el.scrollHeight;
+}
+
+/* ---------- Simulierte Welt (Demo) ---------- */
+const simWorld = {
+  last: 0, phase: 0, t: 0, edge: 0,
+  step(now) {
+    if (!this.last) this.last = now;
+    const dt = Math.min((now - this.last) / 1000, 0.2); this.last = now;
+    if (dt <= 0) return;
+    this.t += dt;
+    if (wizard.side && wizard.step === 2) {
+      this.edge += (24 - this.edge) * Math.min(1, dt * 3);
+    } else if (recorder.active) {
+      const f = 0.42 + 0.07 * Math.sin(this.t * 0.11) + 0.03 * Math.sin(this.t * 0.7);
+      this.phase += 2 * Math.PI * f * dt;
+      const A = 34 + 7 * Math.sin(this.t * 0.05);
+      const s = Math.sin(this.phase);
+      this.edge = A * s * (s > 0 ? 1.0 : 0.68); // Linkskurven etwas flacher -> Tipp
+    } else {
+      this.edge = 1.5 * Math.sin(this.t * 0.8);
+      this.phase = 0;
+    }
+  }
+};
+function buildFrame(v) {
+  const b = new Uint8Array(20), dv = new DataView(b.buffer);
+  b[0] = 0x55; b[1] = 0x61;
+  const sc = [16, 16, 16, 2000, 2000, 2000, 180, 180, 180];
+  v.forEach((x, i) => dv.setInt16(2 + i * 2, Math.max(-32768, Math.min(32767, Math.round(x / sc[i] * 32768))), true));
+  return b;
+}
+class SimSensor {
+  constructor(link) { this.link = link; this.timer = null; this.bat = 4.08 - Math.random() * 0.1; this.mount = link.side === "L" ? 3.2 : -2.4; this.prev = 0; }
+  start() { clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 1000 / settings.rate); }
+  stop() { clearInterval(this.timer); }
+  tick() {
+    const now = Date.now(); simWorld.step(now);
+    const e = wizard.side && wizard.side !== this.link.side ? 0 : simWorld.edge, outside = this.link.side === "L" ? e > 0 : e < 0;
+    let roll = e * (outside ? 1.05 : 0.86) + (Math.random() - 0.5) * 2.2 + this.mount;
+    const dps = (roll - this.prev) * settings.rate; this.prev = roll;
+    const load = 1 + Math.abs(e) / 40 * 0.9 + (Math.random() - 0.5) * 0.15;
+    const rr = roll * Math.PI / 180;
+    const frame = buildFrame([load * Math.sin(rr) * 0.3, (Math.random() - 0.5) * 0.2, load * Math.cos(rr), dps, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 30, roll, 8 + (Math.random() - 0.5), (now / 100) % 360 - 180]);
+    this.bat -= 0.0000004;
+    this.link.onBytes(frame);
+  }
+  onCommand(b) {
+    if (b[2] === 0x27 && b[3] === 0x64) {
+      const f = new Uint8Array(20), dv = new DataView(f.buffer);
+      f[0] = 0x55; f[1] = 0x71; dv.setUint16(2, 0x64, true); dv.setInt16(4, Math.round(this.bat * 100), true);
+      setTimeout(() => this.link.onBytes(f), 80);
+    }
+    if (b[2] === 0x03) setTimeout(() => this.start(), 50);
+  }
+}
+
+/* ---------- Sensor-Verbindung ---------- */
+class SensorLink {
+  constructor(side) {
+    Object.assign(this, { side, state: "idle", device: null, notifyChar: null, writeChar: null, buf: new Uint8Array(0),
+      packets: 0, periodPackets: 0, recent: [], lastAt: 0, latest: null, lastFrame: null, battery: null,
+      userStop: false, sim: null, reconnectTry: 0, batTimer: null });
+    this.geo = Object.assign({}, GEO_DEFAULT, load("skisense.geo." + side, {}));
+    this.hist = []; this.framesFirst = []; this.framesLast = []; this.devName = null; this.batRaw = null;
+  }
+  setState(s, info, cls) {
+    this.state = s;
+    if (info) log(`${this.side}: ${info}`, cls || (s === "lost" ? "bad" : s === "connected" ? "ok" : ""));
+    render();
+  }
+  async connect() {
+    this.userStop = false; this.packets = 0;
+    if (settings.demo) return this.startSim();
+    if (!navigator.bluetooth) { log("Web Bluetooth nicht verfügbar – Seite in BLE Link oder Bluefy öffnen.", "bad"); return; }
+    try {
+      this.setState("connecting", "Suche Sensor … (Namen beginnen mit „WT“)");
+      this.device = await navigator.bluetooth.requestDevice(settings.showAll
+        ? { acceptAllDevices: true, optionalServices: [UUID.svc] }
+        : { filters: [{ namePrefix: "WT" }, { services: [UUID.svc] }], optionalServices: [UUID.svc] });
+      this.devName = this.device.name || "WitMotion";
+      this.device.addEventListener("gattserverdisconnected", () => this.onDisconnect());
+      log(`${this.side}: Gerät gewählt: ${this.device.name || this.device.id}`);
+      await this.openGatt();
+    } catch (e) { this.setState("idle", "Verbindung nicht hergestellt: " + e.message, "warn"); }
+  }
+  async openGatt() {
+    this.setState("connecting", "Verbinde GATT-Server …");
+    const server = await this.device.gatt.connect();
+    let svc;
+    try { svc = await server.getPrimaryService(UUID.svc); }
+    catch (e) { throw new Error("Dienst FFE5 nicht gefunden – ist das ein WitMotion-BLE-5.0-Sensor?"); }
+    this.notifyChar = await svc.getCharacteristic(UUID.notify);
+    try { this.writeChar = await svc.getCharacteristic(UUID.write); }
+    catch (e) { this.writeChar = null; log(`${this.side}: Schreibkanal fehlt – Datenrate bleibt Werkseinstellung`, "warn"); }
+    await this.notifyChar.startNotifications();
+    this.notifyChar.addEventListener("characteristicvaluechanged", ev => {
+      const v = ev.target.value; this.onBytes(new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
+    });
+    this.reconnectTry = 0;
+    this.setState("connected", "Verbunden, Datenstrom aktiv");
+    await this.applyRate();
+    this.startBatteryPoll();
+  }
+  startSim() {
+    this.sim = new SimSensor(this); this.devName = "WT901BLE68 (Demo)";
+    this.setState("connecting", "Demo: verbinde simulierten WT9011DCL …");
+    setTimeout(async () => {
+      if (!this.sim) return;
+      this.setState("connected", "Demo: verbunden, Datenstrom aktiv");
+      this.sim.start(); await this.applyRate(); this.startBatteryPoll();
+    }, 700);
+  }
+  async send(bytes, note) {
+    if (this.sim) { log(`${this.side} → ${hex(bytes)}  ${note || ""}`, "tx"); this.sim.onCommand(bytes); return; }
+    if (!this.writeChar) return;
+    try {
+      const d = new Uint8Array(bytes);
+      if (this.writeChar.writeValueWithoutResponse) await this.writeChar.writeValueWithoutResponse(d);
+      else await this.writeChar.writeValue(d);
+      log(`${this.side} → ${hex(bytes)}  ${note || ""}`, "tx");
+    } catch (e) { log(`${this.side}: Senden fehlgeschlagen (${e.message})`, "warn"); }
+  }
+  async applyRate() {
+    const c = RATE_CODE[settings.rate]; if (c == null || this.state !== "connected") return;
+    await this.send([0xFF, 0xAA, 0x03, c, 0x00], `Datenrate ${settings.rate} Hz`);
+    await sleep(120);
+    await this.send([0xFF, 0xAA, 0x00, 0x00, 0x00], "Speichern");
+  }
+  startBatteryPoll() {
+    clearInterval(this.batTimer);
+    const ask = () => this.state === "connected" && this.send([0xFF, 0xAA, 0x27, 0x64, 0x00], "Akku abfragen");
+    setTimeout(ask, 1500); this.batTimer = setInterval(ask, 60000);
+  }
+  onDisconnect() {
+    clearInterval(this.batTimer);
+    if (this.userStop) { this.setState("idle", "Getrennt"); return; }
+    this.setState("lost", "Verbindung verloren – verbinde automatisch neu …");
+    this.reconnect();
+  }
+  async reconnect() {
+    while (!this.userStop && this.device && !this.device.gatt.connected && this.reconnectTry < 40) {
+      this.reconnectTry++;
+      await sleep(Math.min(1000 * this.reconnectTry, 5000));
+      try { await this.openGatt(); return; }
+      catch (e) { this.state = "lost"; log(`${this.side}: Neuverbindung Versuch ${this.reconnectTry} fehlgeschlagen`, "warn"); render(); }
+    }
+    if (!this.userStop && this.state !== "connected") this.setState("lost", "Automatische Neuverbindung aufgegeben – bitte neu verbinden");
+  }
+  disconnect() {
+    this.userStop = true; clearInterval(this.batTimer);
+    if (this.sim) { this.sim.stop(); this.sim = null; this.setState("idle", "Demo-Sensor getrennt"); return; }
+    if (this.device && this.device.gatt.connected) this.device.gatt.disconnect(); else this.setState("idle");
+  }
+  onBytes(chunk) {
+    const b = new Uint8Array(this.buf.length + chunk.length);
+    b.set(this.buf); b.set(chunk, this.buf.length);
+    let i = 0;
+    while (b.length - i >= 20) {
+      if (b[i] !== 0x55) { i++; continue; }
+      if (b[i + 1] === 0x61) { this.onFrame(b.subarray(i, i + 20)); i += 20; }
+      else if (b[i + 1] === 0x71) { this.onRegister(b.subarray(i, i + 20)); i += 20; }
+      else i++;
+    }
+    this.buf = b.slice(i);
+  }
+  onFrame(f) {
+    const dv = new DataView(f.buffer, f.byteOffset, 20), g = o => dv.getInt16(o, true), now = Date.now();
+    const s = [now, g(2) / 32768 * 16, g(4) / 32768 * 16, g(6) / 32768 * 16,
+      g(8) / 32768 * 2000, g(10) / 32768 * 2000, g(12) / 32768 * 2000,
+      g(14) / 32768 * 180, g(16) / 32768 * 180, g(18) / 32768 * 180];
+    if (!this.packets) log(`${this.side} ← erstes Datenpaket: ${hex(f)}`, "rx");
+    this.packets++; this.periodPackets++; this.lastAt = now; this.latest = s; this.lastFrame = f.slice();
+    const fh = `${new Date(now).toISOString().slice(11, 23)} ${hex(f)}`;
+    if (this.framesFirst.length < 30) this.framesFirst.push(fh); else { this.framesLast.push(fh); if (this.framesLast.length > 60) this.framesLast.shift(); }
+    this.hist.push(s); while (this.hist.length && now - this.hist[0][0] > 3000) this.hist.shift();
+    this.recent.push(now); while (this.recent.length && now - this.recent[0] > 2000) this.recent.shift();
+    recorder.onSample(this.side, s);
+  }
+  onRegister(f) {
+    const dv = new DataView(f.buffer, f.byteOffset, 20);
+    if (dv.getUint16(2, true) === 0x64) {
+      const v = dv.getInt16(4, true); this.batRaw = v;
+      this.battery = v > 600 ? v / 200 : v / 100; // Doku nennt beide Skalierungen (396 ≙ 3,96 V bzw. 840 ≙ 100 %)
+      log(`${this.side} ← Akku Rohwert ${v} ≈ ${this.battery.toFixed(2)} V (${hex(f.subarray(0, 6))} …)`, "rx");
+    }
+  }
+  get rate() { return this.recent.length / 2; }
+  get fresh() { return this.latest && Date.now() - this.latest[0] < 1000; }
+}
+const links = { L: new SensorLink("L"), R: new SensorLink("R") };
+
+/* ---------- Winkel ---------- */
+function angleOf(side, s) { return edgeAngle(links[side].geo, s); }
+function avgDown(l, ms) {
+  const now = Date.now(), v = l.hist.filter(s => now - s[0] <= ms).map(downVec);
+  if (!v.length) return null;
+  return norm(v.reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], [0, 0, 0]));
+}
+function saveGeo(k) { save("skisense.geo." + k, links[k].geo); $("#setInv" + k).checked = links[k].geo.inv; }
+function liveEdge() {
+  const v = ["L", "R"].filter(k => links[k].fresh).map(k => angleOf(k, links[k].latest));
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+}
+function calibrate() {
+  let n = 0;
+  for (const k of ["L", "R"]) {
+    const l = links[k]; if (!l.fresh) continue;
+    const d0 = avgDown(l, 1000), g = l.geo;
+    const nn = norm([g.n[0] - dot(g.n, d0) * d0[0], g.n[1] - dot(g.n, d0) * d0[1], g.n[2] - dot(g.n, d0) * d0[2]]);
+    g.d0 = d0; if (Math.hypot(...nn) > 0.5) g.n = nn; saveGeo(k); n++;
+    log(`${k}: kalibriert (Lot ${d0.map(x => x.toFixed(2)).join(" / ")})`, "ok");
+  }
+  if (!n) log("Kalibrieren: kein Sensor liefert gerade Daten", "warn");
+}
+
+/* ---------- Auswertung ---------- */
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+function analyze(run) {
+  const S = {};
+  for (const k of ["L", "R"]) {
+    const geo = run.geo ? run.geo[k] : links[k].geo;
+    S[k] = run.samples[k].map(s => [s[0], edgeAngle(geo, s), Math.hypot(s[1], s[2], s[3])]);
+  }
+  const t0 = run.start, t1 = run.end || Date.now(), step = 40, pts = [], p = { L: 0, R: 0 };
+  for (let t = t0; t <= t1; t += step) {
+    const v = {};
+    for (const k of ["L", "R"]) {
+      const a = S[k]; if (!a.length) continue;
+      while (p[k] + 1 < a.length && a[p[k] + 1][0] <= t) p[k]++;
+      const s = a[p[k]]; if (s[0] <= t && t - s[0] < 500) v[k] = s;
+    }
+    if (!v.L && !v.R) { pts.push(null); continue; }
+    const l = v.L ? v.L[1] : null, r = v.R ? v.R[1] : null;
+    pts.push({ t: (t - t0) / 1000, e: l != null && r != null ? (l + r) / 2 : (l != null ? l : r), l, r, g: Math.max(v.L ? v.L[2] : 0, v.R ? v.R[2] : 0) });
+  }
+  const W = 3;
+  const sm = pts.map((q, i) => {
+    if (!q) return null; let s = 0, n = 0;
+    for (let j = i - W; j <= i + W; j++) { const z = pts[j]; if (z) { s += z.e; n++; } }
+    return Object.assign({}, q, { s: s / n });
+  });
+  const thr = settings.thr, turns = []; let cur = null;
+  for (const q of sm) {
+    if (!q) continue;
+    const dir = q.s > thr ? 1 : q.s < -thr ? -1 : 0;
+    if (dir !== 0 && (!cur || cur.dir !== dir || q.t - cur.last > 1.5)) {
+      if (cur) turns.push(cur);
+      cur = { dir, start: q.t, last: q.t, peak: 0, peakT: q.t, l: null, r: null, g: 0 };
+    }
+    if (cur && dir === cur.dir) {
+      cur.last = q.t;
+      if (Math.abs(q.s) > cur.peak) { cur.peak = Math.abs(q.s); cur.peakT = q.t; cur.l = q.l; cur.r = q.r; }
+      if (q.g > cur.g) cur.g = q.g;
+    }
+  }
+  if (cur) turns.push(cur);
+  const T = turns.filter(x => x.last - x.start >= 0.25);
+  const L = T.filter(x => x.dir < 0), R = T.filter(x => x.dir > 0);
+  const iv = []; for (let i = 1; i < T.length; i++) { const d = T[i].start - T[i - 1].start; if (d < 6) iv.push(d); }
+  const mi = avg(iv), cv = iv.length > 2 ? Math.sqrt(avg(iv.map(d => (d - mi) ** 2))) / mi : null;
+  const par = T.filter(x => x.l != null && x.r != null).map(x => Math.abs(Math.abs(x.l) - Math.abs(x.r)));
+  const gps = gpsStats(run.gps || []);
+  return {
+    pts: sm, turns: T, n: T.length, nL: L.length, nR: R.length,
+    avgL: avg(L.map(x => x.peak)), avgR: avg(R.map(x => x.peak)), max: T.length ? Math.max(...T.map(x => x.peak)) : 0,
+    rhythm: mi, cv, par: par.length ? avg(par) : null, gmax: T.length ? Math.max(...T.map(x => x.g)) : 0,
+    dur: (t1 - t0) / 1000, dist: gps.dist, vmax: gps.vmax
+  };
+}
+function gpsStats(g) {
+  let dist = 0, vmax = 0, prev = null;
+  for (const p of g) {
+    if (p[4] != null && p[4] > 30) continue;
+    if (p[3] != null) vmax = Math.max(vmax, p[3] * 3.6);
+    if (prev) {
+      const R = 6371000, toR = Math.PI / 180, dLa = (p[1] - prev[1]) * toR, dLo = (p[2] - prev[2]) * toR;
+      const a = Math.sin(dLa / 2) ** 2 + Math.cos(prev[1] * toR) * Math.cos(p[1] * toR) * Math.sin(dLo / 2) ** 2;
+      dist += 2 * R * Math.asin(Math.sqrt(a));
+    }
+    prev = p;
+  }
+  return { dist: g.length > 1 ? dist : null, vmax: g.length ? vmax : null };
+}
+function makeTips(m) {
+  if (m.n < 4) return ["Zu wenige Kurven für eine Bewertung. Fahr eine längere Abfahrt oder senke die Kurvenschwelle in den Einstellungen."];
+  const out = [], diff = Math.abs(m.avgL - m.avgR), base = Math.max(m.avgL, m.avgR);
+  if (base > 0 && diff / base > 0.15) {
+    const weak = m.avgL < m.avgR ? "Linkskurven" : "Rechtskurven";
+    out.push(`Deine ${weak} sind im Schnitt ${diff.toFixed(0)}° flacher aufgekantet. Nächste Abfahrt: genau auf diese Seite achten – Knie und Hüfte früher nach innen.`);
+  }
+  if (m.par != null && m.par > 7) out.push(`Am Kurvenscheitel stehen deine Ski im Schnitt ${m.par.toFixed(0)}° unterschiedlich auf der Kante. Versuch, den Innenski aktiv mitzukanten.`);
+  if (m.cv != null && m.cv > 0.35) out.push("Dein Kurvenrhythmus schwankt stark. Such dir einen gleichmäßigen Hang und fahr bewusst im Takt.");
+  if (base < 20) out.push("Die Kantwinkel sind noch eher flach. Auf einer breiten, leichten Piste mehr Druck auf den Außenski geben und die Ski weiter kippen.");
+  if (!out.length) out.push("Starke Abfahrt: symmetrisch und gleichmäßiger Rhythmus. Nächster Schritt: etwas mehr Tempo und Kantwinkel.");
+  return out.slice(0, 2);
+}
+
+/* ---------- Speicher ---------- */
+const db = {
+  _p: null,
+  open() {
+    if (!this._p) this._p = new Promise((res, rej) => {
+      try { const r = indexedDB.open("skisense", 1); r.onupgradeneeded = () => r.result.createObjectStore("runs", { keyPath: "id" }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }
+      catch (e) { rej(e); }
+    });
+    return this._p;
+  },
+  async tx(mode, fn) {
+    try { const d = await this.open(); return await new Promise((res, rej) => { const t = d.transaction("runs", mode); const r = fn(t.objectStore("runs")); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); }
+    catch (e) { log("Lokaler Speicher nicht verfügbar: " + e.message, "warn"); return null; }
+  },
+  put(run) { return this.tx("readwrite", s => s.put(run)); },
+  get(id) { return this.tx("readonly", s => s.get(id)); },
+  clear() { return this.tx("readwrite", s => s.clear()); }
+};
+let runs = load("skisense.runs", []);
+const rawCache = {};
+async function getRaw(id) { return rawCache[id] || (rawCache[id] = await db.get(id)); }
+
+/* ---------- Aufnahme ---------- */
+let wakeLock = null, gpsWatch = null;
+async function keepAwake(on) {
+  try {
+    if (on && settings.wake && "wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen");
+    else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) { log("Bildschirm wach halten nicht möglich – Auto-Sperre in iOS anpassen", "warn"); }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && recorder.active) keepAwake(true); });
+
+const recorder = {
+  active: false, run: null, liveStats: null,
+  start() {
+    if (!links.L.fresh && !links.R.fresh) { $("#runMsg").textContent = "Erst mindestens einen Sensor verbinden – es kommen noch keine Daten an."; return; }
+    $("#runMsg").textContent = "";
+    this.run = { id: Date.now(), start: Date.now(), end: null, samples: { L: [], R: [] }, gps: [], geo: { L: Object.assign({}, links.L.geo), R: Object.assign({}, links.R.geo) } };
+    this.active = true; this.liveStats = null;
+    log(`Abfahrt ${runs.length + 1} gestartet`, "ok");
+    if (settings.gps && navigator.geolocation) {
+      gpsWatch = navigator.geolocation.watchPosition(
+        p => this.run && this.run.gps.push([Date.now(), p.coords.latitude, p.coords.longitude, p.coords.speed, p.coords.accuracy]),
+        e => log("GPS: " + e.message, "warn"), { enableHighAccuracy: true, maximumAge: 1000 });
+    }
+    keepAwake(true); render();
+  },
+  onSample(side, s) { if (this.active) this.run.samples[side].push(s); },
+  stop() {
+    const run = this.run; this.active = false; run.end = Date.now();
+    if (gpsWatch != null) { navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null; }
+    keepAwake(false);
+    const m = analyze(run), nr = runs.length + 1;
+    const meta = { id: run.id, nr, start: run.start, end: run.end, n: m.n, nL: m.nL, nR: m.nR, avgL: m.avgL, avgR: m.avgR, max: m.max,
+      rhythm: m.rhythm, cv: m.cv, par: m.par, gmax: m.gmax, dur: m.dur, dist: m.dist, vmax: m.vmax, tips: makeTips(m),
+      rows: run.samples.L.length + run.samples.R.length };
+    runs.push(meta); save("skisense.runs", runs); rawCache[run.id] = run;
+    log(`Abfahrt ${nr} beendet: ${m.n} Kurven, ${meta.rows} Messwerte`, "ok");
+    showSummary(meta, m);
+    renderRuns(); render();
+    if (settings.autoExport) exportFile(fileName(meta), runCSV(run)); // direkt im Tipp-Ereignis -> iOS erlaubt Teilen
+    db.put(run);
+  }
+};
+
+/* ---------- Export ---------- */
+const dstr = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const tstr = ts => new Date(ts).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+const fileName = meta => `SkiSense_${dstr(meta.start)}_Abfahrt_${pad(meta.nr)}.csv`;
+function runCSV(run) {
+  const head = "zeit_s,sensor,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,roll_deg,pitch_deg,yaw_deg,lat,lon,speed_kmh";
+  const rows = [];
+  for (const k of ["L", "R"]) for (const s of run.samples[k]) rows.push([s[0], k, ...s.slice(1).map(v => v.toFixed(3)), "", "", ""]);
+  for (const g of run.gps) rows.push([g[0], "GPS", "", "", "", "", "", "", "", "", "", g[1].toFixed(6), g[2].toFixed(6), g[3] != null ? (g[3] * 3.6).toFixed(1) : ""]);
+  rows.sort((a, b) => a[0] - b[0]);
+  return head + "\n" + rows.map(r => [((r[0] - run.start) / 1000).toFixed(3), ...r.slice(1)].join(",")).join("\n");
+}
+function dayCSV(list) {
+  const head = "nr,start,ende,dauer_s,kurven,linkskurven,rechtskurven,kantwinkel_links_deg,kantwinkel_rechts_deg,kantwinkel_max_deg,rhythmus_s,gleichmaessigkeit_pct,parallel_diff_deg,max_g,strecke_m,vmax_kmh";
+  const f = (v, d = 1) => v == null ? "" : Number(v).toFixed(d);
+  return head + "\n" + list.map(m => [m.nr, new Date(m.start).toISOString(), new Date(m.end).toISOString(), f(m.dur, 0), m.n, m.nL, m.nR,
+    f(m.avgL), f(m.avgR), f(m.max), f(m.rhythm, 2), m.cv == null ? "" : f(Math.max(0, 1 - m.cv) * 100, 0), f(m.par), f(m.gmax, 2), f(m.dist, 0), f(m.vmax)].join(",")).join("\n");
+}
+async function exportFile(name, text) {
+  const type = name.endsWith(".txt") ? "text/plain" : "text/csv", blob = new Blob([text], { type });
+  try {
+    const file = new File([blob], name, { type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: name });
+      log(`Export geteilt: ${name}`, "ok"); return;
+    }
+  } catch (e) { if (e.name === "AbortError") { log("Export abgebrochen", "warn"); return; } }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
+  log(`Download gestartet: ${name}`, "ok");
+}
+
+/* ---------- Diagramme ---------- */
+function setupCanvas(c) {
+  if (!c.dataset.h) c.dataset.h = c.getAttribute("height");
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = +c.dataset.h;
+  c.width = w * dpr; c.height = h * dpr; c.style.height = h + "px";
+  const ctx = c.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+function drawSeries(c, pts, opt) {
+  const { ctx, w, h } = setupCanvas(c);
+  const padL = 30, padB = opt.axis ? 16 : 4, top = 4, ih = h - padB - top, iw = w - padL - 4;
+  const lim = opt.lim || 60, tmin = opt.tmin, tmax = Math.max(opt.tmax, tmin + 1);
+  const X = t => padL + (t - tmin) / (tmax - tmin) * iw, Y = v => top + ih / 2 - Math.max(-lim, Math.min(lim, v)) / lim * ih / 2;
+  ctx.font = "10px -apple-system,system-ui"; ctx.fillStyle = css("--muted"); ctx.strokeStyle = css("--line"); ctx.lineWidth = 1;
+  for (const v of [-lim / 2, 0, lim / 2]) { ctx.beginPath(); ctx.moveTo(padL, Y(v)); ctx.lineTo(w - 4, Y(v)); ctx.stroke(); ctx.fillText((v > 0 ? "+" : "") + v + "°", 2, Y(v) + 3); }
+  ctx.setLineDash([3, 3]);
+  for (const v of [settings.thr, -settings.thr]) { ctx.beginPath(); ctx.moveTo(padL, Y(v)); ctx.lineTo(w - 4, Y(v)); ctx.stroke(); }
+  ctx.setLineDash([]);
+  if (opt.axis) { const stepT = tmax - tmin > 120 ? 30 : tmax - tmin > 40 ? 10 : 5; for (let t = Math.ceil(tmin / stepT) * stepT; t <= tmax; t += stepT) { const x = Math.min(X(t) - 8, w - 26); ctx.fillText(mmss(t), x, h - 3); } }
+  const cl = css("--l"), cr = css("--r");
+  ctx.lineWidth = 2; ctx.lineJoin = "round";
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i]; if (!a || !b) continue;
+    ctx.strokeStyle = (a.v + b.v) / 2 >= 0 ? cr : cl;
+    ctx.beginPath(); ctx.moveTo(X(a.t), Y(a.v)); ctx.lineTo(X(b.t), Y(b.v)); ctx.stroke();
+  }
+  if (opt.turns) for (const t of opt.turns) {
+    ctx.fillStyle = t.dir > 0 ? cr : cl; ctx.strokeStyle = css("--card"); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(X(t.peakT), Y(t.dir * t.peak), 3.5, 0, 7); ctx.fill(); ctx.stroke();
+  }
+}
+const liveBuf = [];
+function drawLive() {
+  const now = Date.now(), e = liveEdge();
+  if (e != null) liveBuf.push({ t: now / 1000, v: e }); else if (liveBuf.length && liveBuf[liveBuf.length - 1]) liveBuf.push(null);
+  while (liveBuf.length && (!liveBuf[0] || now / 1000 - liveBuf[0].t > 20)) liveBuf.shift();
+  drawSeries($("#live"), liveBuf, { tmin: now / 1000 - 20, tmax: now / 1000, lim: 60 });
+}
+
+/* ---------- Anzeige ---------- */
+function stat(v, k) { return `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`; }
+const fmt = (v, d = 0, u = "") => v == null || isNaN(v) ? "–" : `${Number(v).toFixed(d)}${u}`;
+let currentSummary = null;
+function showSummary(meta, m) {
+  currentSummary = meta;
+  $("#sumCard").classList.remove("hidden");
+  $("#sumTitle").textContent = `Abfahrt ${meta.nr} · ${tstr(meta.start)}`;
+  const reg = meta.cv == null ? "–" : `${Math.round(Math.max(0, 1 - meta.cv) * 100)}<small>%</small>`;
+  let html = stat(meta.n, `Kurven (${meta.nL} L / ${meta.nR} R)`) + stat(fmt(meta.max, 0, "°"), "Max. Kantwinkel") + stat(mmss(meta.dur), "Dauer")
+    + stat(meta.rhythm ? `${meta.rhythm.toFixed(1)}<small>s</small>` : "–", "Takt pro Kurve") + stat(reg, "Gleichmäßigkeit")
+    + stat(meta.par == null ? "–" : `${meta.par.toFixed(0)}°`, "Ski-Unterschied");
+  html += stat(fmt(meta.gmax, 1, "<small>g</small>"), "Max. Belastung");
+  html += stat(meta.dist == null ? "–" : `${(meta.dist / 1000).toFixed(2)}<small>km</small>`, "Strecke");
+  html += stat(meta.vmax == null ? "–" : `${meta.vmax.toFixed(0)}<small>km/h</small>`, "Höchsttempo");
+  $("#sumStats").innerHTML = html;
+  const mx = Math.max(meta.avgL, meta.avgR, 1);
+  $("#sumCmp").innerHTML = `<span>Ø links</span><div class="track"><i style="width:${meta.avgL / mx * 100}%;background:var(--l)"></i></div><b>${fmt(meta.avgL, 0, "°")}</b>`
+    + `<span>Ø rechts</span><div class="track"><i style="width:${meta.avgR / mx * 100}%;background:var(--r)"></i></div><b>${fmt(meta.avgR, 0, "°")}</b>`;
+  $("#sumTips").innerHTML = meta.tips.map(t => `<div class="tip">💡 ${t}</div>`).join("");
+  const draw = mm => drawSeries($("#chart"), mm.pts.map(q => q && { t: q.t, v: q.s }), { tmin: 0, tmax: mm.dur, lim: 60, turns: mm.turns, axis: true });
+  if (m) draw(m); else getRaw(meta.id).then(raw => { if (raw && currentSummary === meta) draw(analyze(raw)); else setupCanvas($("#chart")); });
+}
+function renderRuns() {
+  const today = dstr(Date.now()), list = runs.filter(r => dstr(r.start) === today);
+  if (!list.length) { $("#runs").innerHTML = '<div class="muted">Noch keine Abfahrten.</div>'; return; }
+  $("#runs").innerHTML = list.slice().reverse().map(r => `<div class="run">
+    <div class="n">${r.nr}</div>
+    <div class="m"><b>${r.n} Kurven</b> · ${mmss(r.dur)} · Ø ${fmt(r.avgL, 0, "°")} L / ${fmt(r.avgR, 0, "°")} R<br><span class="muted">${tstr(r.start)} Uhr · ${r.rows} Messwerte</span></div>
+    <button class="small" data-show="${r.id}">Ansehen</button><button class="small" data-csv="${r.id}">CSV</button></div>`).join("");
+}
+function render() {
+  const now = Date.now();
+  let connected = 0; const warn = [];
+  for (const k of ["L", "R"]) {
+    const l = links[k];
+    if (l.state === "connected") connected++;
+    $("#dot-" + k).className = "dot " + l.state;
+    $("#st-" + k).textContent = { idle: "getrennt", connecting: "verbinde …", connected: "verbunden", lost: "Abbruch" }[l.state];
+    $("#rate-" + k).textContent = l.state === "connected" ? `${l.rate.toFixed(0)} Hz` : "–";
+    $("#pk-" + k).textContent = l.packets.toLocaleString("de-DE");
+    const age = l.lastAt ? (now - l.lastAt) / 1000 : null;
+    $("#age-" + k).textContent = age == null ? "–" : age < 1 ? "gerade eben" : `vor ${age.toFixed(0)} s`;
+    $("#bat-" + k).textContent = l.battery == null ? "–" : `~${batPct(l.battery)} % (${l.battery.toFixed(2)} V)`;
+    $("#dev-" + k).textContent = l.devName || "–";
+    $("#geo-" + k).textContent = l.geo.wiz ? "eingerichtet ✓" : "Standard";
+    $("#wiz-" + k).disabled = l.state !== "connected" || wizard.side != null;
+    const a = l.fresh ? angleOf(k, l.latest) : null;
+    $("#val-" + k).textContent = a == null ? "–" : deg(a);
+    const bar = $("#bar-" + k), w = a == null ? 0 : Math.min(Math.abs(a), 60) / 60 * 50;
+    bar.style.width = w + "%"; bar.style.left = a != null && a < 0 ? (50 - w) + "%" : "50%"; bar.style.background = a != null && a < 0 ? "var(--l)" : "var(--r)";
+    $("#frame-" + k).textContent = l.lastFrame && l.fresh ? hex(l.lastFrame) : "";
+    const btn = $("#btn-" + k);
+    btn.textContent = l.state === "idle" ? "Verbinden" : "Trennen";
+    btn.className = "small " + (l.state === "idle" ? "primary" : "");
+    if (l.state === "connected" && age != null && age > 3) warn.push(`Sensor ${l.side === "L" ? "links" : "rechts"}: keine Daten seit ${age.toFixed(0)} s`);
+    if (l.state === "lost") warn.push(`Sensor ${l.side === "L" ? "links" : "rechts"}: Verbindung verloren, verbinde neu …`);
+  }
+  const hb = $("#bannerHealth"); hb.classList.toggle("hidden", !warn.length); hb.textContent = "⚠︎ " + warn.join(" · ");
+  const pill = $("#pill");
+  if (recorder.active) { pill.className = "pill rec"; pill.textContent = `● REC ${mmss((now - recorder.run.start) / 1000)}`; }
+  else if (warn.length) { pill.className = "pill warn"; pill.textContent = "Prüfen"; }
+  else { pill.className = "pill " + (connected === 2 ? "ok" : ""); pill.textContent = connected === 2 ? "Bereit" : `${connected}/2 Sensoren`; }
+  const rb = $("#runBtn");
+  rb.textContent = recorder.active ? "■ Abfahrt beenden" : "▶ Abfahrt starten";
+  rb.className = recorder.active ? "danger" : "primary";
+  $("#runInfo").textContent = recorder.active ? `Nr. ${runs.length + 1}` : "";
+  const e = liveEdge();
+  $("#lvEdge").textContent = e == null ? "–" : deg(e);
+  if (recorder.active) $("#lvTime").textContent = mmss((now - recorder.run.start) / 1000);
+  $("#bannerDemo").classList.toggle("hidden", !settings.demo);
+  $("#bannerBle").classList.toggle("hidden", !!navigator.bluetooth || settings.demo);
+}
+
+/* ---------- Bedienung ---------- */
+for (const k of ["L", "R"]) $("#btn-" + k).addEventListener("click", () => links[k].state === "idle" ? links[k].connect() : links[k].disconnect());
+$("#calBtn").addEventListener("click", calibrate);
+$("#runBtn").addEventListener("click", () => recorder.active ? recorder.stop() : recorder.start());
+$("#sumExport").addEventListener("click", async () => { if (!currentSummary) return; const raw = await getRaw(currentSummary.id); if (raw) exportFile(fileName(currentSummary), runCSV(raw)); else log("Rohdaten dieser Abfahrt nicht mehr vorhanden", "warn"); });
+$("#dayExport").addEventListener("click", () => {
+  const list = runs.filter(r => dstr(r.start) === dstr(Date.now()));
+  if (!list.length) { log("Heute noch keine Abfahrten zum Exportieren", "warn"); return; }
+  exportFile(`SkiSense_${dstr(Date.now())}_Tagesuebersicht.csv`, dayCSV(list));
+});
+$("#runs").addEventListener("click", async ev => {
+  const s = ev.target.dataset.show, c = ev.target.dataset.csv;
+  if (s) { const m = runs.find(r => r.id == s); if (m) { showSummary(m); $("#sumCard").scrollIntoView({ behavior: "smooth" }); } }
+  if (c) { const m = runs.find(r => r.id == c), raw = await getRaw(+c); if (m && raw) exportFile(fileName(m), runCSV(raw)); else log("Rohdaten nicht gefunden", "warn"); }
+});
+$("#clearBtn").addEventListener("click", async () => {
+  runs = []; save("skisense.runs", runs); for (const k in rawCache) delete rawCache[k]; await db.clear();
+  $("#sumCard").classList.add("hidden"); renderRuns(); log("Alle gespeicherten Abfahrten gelöscht", "warn");
+});
+function bindSetting(id, key, type) {
+  const el = $(id);
+  if (type === "check") el.checked = !!settings[key]; else el.value = settings[key];
+  el.addEventListener("change", () => {
+    const old = settings[key];
+    settings[key] = type === "check" ? el.checked : type === "num" ? +el.value : el.value;
+    save("skisense.settings", settings);
+    onSettingChange(key, old);
+  });
+}
+function onSettingChange(key, old) {
+  if (key === "demo") { for (const k of ["L", "R"]) if (links[k].state !== "idle") links[k].disconnect(); log(settings.demo ? "Demo-Modus an" : "Demo-Modus aus – echte Sensoren verbinden"); }
+  if (key === "rate") for (const k of ["L", "R"]) links[k].applyRate();
+  render();
+}
+bindSetting("#setDemo", "demo", "check"); bindSetting("#setRate", "rate", "num"); bindSetting("#setAll", "showAll", "check");
+bindSetting("#setThr", "thr", "num");
+for (const k of ["L", "R"]) {
+  const el = $("#setInv" + k); el.checked = links[k].geo.inv;
+  el.addEventListener("change", () => { links[k].geo.inv = el.checked; saveGeo(k); log(`${k}: Richtung ${el.checked ? "umgekehrt" : "normal"}`); });
+}
+bindSetting("#setAuto", "autoExport", "check"); bindSetting("#setGps", "gps", "check"); bindSetting("#setWake", "wake", "check");
+
+/* ---------- Einrichtungs-Assistent ---------- */
+const wizard = {
+  side: null, step: 0, d0: null, hold: 0, timer: null,
+  start(k) {
+    if (!links[k].fresh) { log(`${k}: Einrichten geht nur, wenn der Sensor Daten liefert`, "warn"); return; }
+    this.side = k; this.step = 1; this.hold = 0;
+    $("#wizCard").classList.remove("hidden");
+    $("#wizTitle").textContent = `Sensor ${k === "L" ? "links" : "rechts"} einrichten`;
+    this.show("1/2", "Sensor fest am Schuh montieren, Schuh anziehen und <b>gerade auf ebenem Boden stehen</b>. Dann auf „Weiter“ tippen und kurz stillhalten.", 0, true);
+    $("#wizCard").scrollIntoView({ behavior: "smooth", block: "center" }); render();
+  },
+  show(step, html, pct, btn) {
+    $("#wizStep").textContent = step; $("#wizText").innerHTML = html;
+    $("#wizBar").style.width = pct + "%"; $("#wizNext").classList.toggle("hidden", !btn);
+  },
+  async next() {
+    const l = links[this.side];
+    if (this.step === 1) {
+      this.show("1/2", "Stillhalten …", 30, false);
+      await sleep(1200);
+      this.d0 = avgDown(l, 1000);
+      if (!this.d0) { this.cancel("Keine Daten – Sensor verbunden?"); return; }
+      this.step = 2;
+      this.show("2/2", "Jetzt <b>Knie und Schuh nach RECHTS kippen</b> (wie in einer Rechtskurve) und etwa eine Sekunde halten.", 50, false);
+      this.timer = setInterval(() => this.watch(), 100);
+    } else if (this.step === 3) this.close();
+  },
+  watch() {
+    const l = links[this.side], d = avgDown(l, 300); if (!d) return;
+    const ang = Math.acos(Math.max(-1, Math.min(1, dot(d, this.d0)))) * DEG;
+    this.hold = ang > 12 ? this.hold + 100 : 0;
+    $("#wizBar").style.width = (50 + Math.min(50, this.hold / 16)) + "%";
+    $("#wizText").innerHTML = `Jetzt <b>nach RECHTS kippen</b> und halten … aktuell ${ang.toFixed(0)}°`;
+    if (this.hold >= 800) {
+      clearInterval(this.timer);
+      const d1 = avgDown(l, 600), n = cross(this.d0, d1);
+      if (Math.hypot(...n) < 0.15) { this.cancel("Kippung zu gering – bitte nochmal."); return; }
+      l.geo = { d0: this.d0, n: norm(n), inv: false, wiz: true }; saveGeo(this.side);
+      log(`${this.side}: eingerichtet – Kippachse ${l.geo.n.map(x => x.toFixed(2)).join(" / ")}`, "ok");
+      this.step = 3;
+      this.show("fertig", `Fertig ✓ Rechts kippen ergibt jetzt positive Winkel (aktuell ${angleOf(this.side, l.latest).toFixed(0)}°). Die Einstellung bleibt gespeichert.`, 100, true);
+      $("#wizNext").textContent = "Schließen";
+    }
+  },
+  cancel(msg) { if (msg) log(`Einrichtung: ${msg}`, "warn"); this.close(); },
+  close() { clearInterval(this.timer); this.side = null; this.step = 0; $("#wizNext").textContent = "Weiter"; $("#wizCard").classList.add("hidden"); render(); }
+};
+for (const k of ["L", "R"]) $("#wiz-" + k).addEventListener("click", () => wizard.start(k));
+$("#wizNext").addEventListener("click", () => wizard.next());
+$("#wizCancel").addEventListener("click", () => wizard.cancel());
+
+/* ---------- Diagnose-Export ---------- */
+$("#diagBtn").addEventListener("click", () => {
+  const out = ["SkiSense Diagnose", `Zeit: ${new Date().toString()}`, `Browser: ${navigator.userAgent}`,
+    `Web Bluetooth: ${!!navigator.bluetooth}, https: ${window.isSecureContext}`, `Einstellungen: ${JSON.stringify(settings)}`, ""];
+  for (const k of ["L", "R"]) {
+    const l = links[k];
+    out.push(`== Sensor ${k} ==`, `Gerät: ${l.devName || "-"}  Status: ${l.state}  Pakete: ${l.packets}  Rate: ${l.rate.toFixed(1)} Hz`,
+      `Akku-Rohwert: ${l.batRaw ?? "-"}  Geometrie: ${JSON.stringify(l.geo)}`,
+      "Erste Frames:", ...l.framesFirst, "Letzte Frames:", ...l.framesLast, "");
+  }
+  out.push("== Log ==", ...logLines.map(x => `${x.t} ${x.msg}`));
+  exportFile(`SkiSense_Diagnose_${dstr(Date.now())}.txt`, out.join("\n"));
+});
+
+/* ---------- Takt ---------- */
+setInterval(() => { render(); drawLive(); }, 200);
+setInterval(() => {
+  if (!recorder.active) return;
+  const m = analyze(recorder.run); $("#lvTurns").textContent = m.n;
+}, 1500);
+setInterval(() => {
+  for (const k of ["L", "R"]) {
+    const l = links[k];
+    if (l.state === "connected") log(`${k}: ${l.periodPackets} Pakete in 10 s (${l.rate.toFixed(0)} Hz)`);
+    l.periodPackets = 0;
+  }
+}, 10000);
+
+log(navigator.bluetooth ? "Web Bluetooth verfügbar" : "Kein Web Bluetooth in diesem Browser – Demo-Modus nutzbar", navigator.bluetooth ? "ok" : "warn");
+if (!window.isSecureContext) log("Seite läuft nicht über https – Web Bluetooth braucht eine https-Adresse", "warn");
+renderRuns(); render();
+</script>
+</body>
+</html>
