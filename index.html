@@ -7,86 +7,105 @@
 <meta name="theme-color" content="#0b0f14">
 <title>SkiSense – Ski-Tracking</title>
 <style>
-:root{--bg:#f3f5f8;--card:#fff;--text:#0f1720;--muted:#5b6675;--line:#e1e6ed;--accent:#1f6feb;--ok:#1a9b5a;--warn:#b77d00;--bad:#d1372e;--l:#2a78d6;--r:#e0702f;--chip:#eef2f7;--mono:ui-monospace,"SF Mono",Menlo,monospace}
-@media (prefers-color-scheme:dark){:root{--bg:#0b0f14;--card:#151b23;--text:#e8edf3;--muted:#93a0b0;--line:#26303c;--accent:#4c8dff;--ok:#2fbf74;--warn:#e0a82e;--bad:#f0605a;--l:#5a9cf0;--r:#f08a4c;--chip:#1d2530}}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#f3f5f8;--card:#fff;--text:#0f1720;--muted:#5b6675;--line:#e1e6ed;--accent:#1f6feb;--ok:#1a9b5a;--warn:#b77d00;--bad:#d1372e;--l:#2a78d6;--r:#e0702f;--chip:#eef2f7;--mono:ui-monospace,"SF Mono",Menlo,monospace;--d1:#1f6feb;--d2:#e0702f;--d3:#1a9b5a;--d4:#9b3fc7}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0f14;--card:#151b23;--text:#e8edf3;--muted:#93a0b0;--line:#26303c;--accent:#4c8dff;--ok:#2fbf74;--warn:#e0a82e;--bad:#f0605a;--l:#5a9cf0;--r:#f08a4c;--chip:#1d2530;--d1:#5a9cf0;--d2:#f08a4c;--d3:#2fbf74;--d4:#c27ae8}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-text-size-adjust:100%;padding-bottom:calc(28px + env(safe-area-inset-bottom));font-size:16px;line-height:1.4}
-header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 8px;border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:10px}
 header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em;flex:1}
+.seg{display:flex;background:var(--chip);border-radius:10px;padding:3px;margin-top:8px}
+.seg button{flex:1;min-height:34px;border-radius:8px;background:transparent;font-size:15px;padding:4px}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .pill{font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--chip);color:var(--muted);white-space:nowrap}
-.pill.ok{color:var(--ok)}.pill.rec{background:var(--bad);color:#fff}.pill.warn{color:var(--warn)}
+.pill.ok{color:var(--ok)}.pill.rec{background:var(--bad);color:#fff}.pill.warn{color:var(--warn)}.pill.lift{background:var(--accent);color:#fff}
 main{padding:12px;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
-.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card h3{font-size:15px;margin:14px 0 6px}
 .banner{border-radius:12px;padding:10px 12px;font-size:14px;background:var(--chip)}
-.banner.bad{background:color-mix(in srgb,var(--bad) 14%,var(--card));color:var(--text)}
+.banner.bad{background:color-mix(in srgb,var(--bad) 14%,var(--card))}
 .banner.warn{background:color-mix(in srgb,var(--warn) 16%,var(--card))}
 .hidden{display:none!important}
 .sensors{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.sensor{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.sensor{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .sensor .top{display:flex;align-items:center;gap:6px;font-weight:600}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
 .dot.connected{background:var(--ok)}.dot.connecting{background:var(--warn);animation:pulse 1s infinite}.dot.lost{background:var(--bad);animation:pulse .6s infinite}
 @keyframes pulse{50%{opacity:.3}}
-.kv{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
-.kv b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.kv{display:flex;justify-content:space-between;gap:6px;font-size:13px;color:var(--muted)}
+.kv b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
 .bar{position:relative;height:8px;border-radius:4px;background:var(--chip);overflow:hidden}
 .bar i{position:absolute;top:0;bottom:0;left:50%;width:0;border-radius:4px}
 .bar:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--muted)}
 .frame{font-family:var(--mono);font-size:10px;color:var(--muted);word-break:break-all;min-height:26px}
-button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:11px 14px;background:var(--chip);color:var(--text);cursor:pointer;min-height:44px}
-button.primary{background:var(--accent);color:#fff}
+.gpsline{margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--chip);font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gpsline b{font-variant-numeric:tabular-nums}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:12px;padding:11px 14px;background:var(--chip);color:var(--text);cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+button.primary,.btn.primary{background:var(--accent);color:#fff}
 button.danger{background:var(--bad);color:#fff}
 button:disabled{opacity:.45}
-button.small{min-height:36px;padding:7px 10px;font-size:14px}
+button.small,.btn.small{min-height:36px;padding:7px 10px;font-size:14px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
-.row>button{flex:1}
+.row>button,.row>.btn{flex:1}
 #runBtn{width:100%;font-size:20px;min-height:68px;border-radius:16px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .stat{background:var(--chip);border-radius:12px;padding:8px 10px}
-.stat .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.stat .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap}
 .stat .k{font-size:12px;color:var(--muted)}
 .stat .v small{font-size:13px;font-weight:600;color:var(--muted)}
 canvas{width:100%;display:block}
-.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
 .legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
 .tip{border-left:4px solid var(--accent);background:var(--chip);border-radius:8px;padding:10px 12px;margin-top:8px;font-size:15px}
 .cmp{display:grid;grid-template-columns:auto 1fr auto;gap:6px 8px;align-items:center;font-size:14px;margin-top:10px}
-.cmp .track{height:10px;background:var(--chip);border-radius:5px;overflow:hidden}
-.cmp .track i{display:block;height:100%;border-radius:5px}
+.track{height:10px;background:var(--chip);border-radius:5px;overflow:hidden}
+.track i{display:block;height:100%;border-radius:5px}
 .runs{display:flex;flex-direction:column;gap:6px}
-.run{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px}
-.run .n{font-weight:700;width:28px;color:var(--muted)}
+.run{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px}
+.run .n{font-weight:700;width:24px;color:var(--muted)}
 .run .m{flex:1;font-size:14px}
-.run .m b{font-size:15px}
+.target{font-size:13px;color:var(--muted);margin:-2px 0 10px}
+.target b{color:var(--text)}
 #log{font-family:var(--mono);font-size:11px;max-height:240px;overflow:auto;background:var(--chip);border-radius:10px;padding:8px;white-space:pre-wrap;word-break:break-all}
 #log .ok{color:var(--ok)}#log .bad{color:var(--bad)}#log .warn{color:var(--warn)}#log .tx{color:var(--accent)}#log .rx{color:var(--r)}
 .set{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);gap:10px;font-size:15px}
 .set:last-child{border-bottom:0}
 .set small{display:block;color:var(--muted);font-size:12px}
-select,input[type=number]{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
-input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+select,input[type=number],input[type=text]{font:inherit;font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none}
 details summary{cursor:pointer;list-style:none}
 details summary::-webkit-details-marker{display:none}
 .muted{color:var(--muted);font-size:13px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px;min-height:36px}
+.chip.on{color:#fff;border-color:transparent;background:var(--c)}
+.chip small{font-weight:500;opacity:.75;margin-left:4px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left;white-space:normal}
+.tbl th{font-size:12px;color:var(--muted);font-weight:600}
+.tbl td.best{font-weight:700}
+.scroll{overflow-x:auto}
+.sw{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:4px}
 </style>
 </head>
 <body>
 <header>
-  <h1>SkiSense</h1>
-  <span id="pill" class="pill">0/2 Sensoren</span>
+  <div class="hrow"><h1>SkiSense</h1><span id="pill" class="pill">0/2 Sensoren</span></div>
+  <div class="seg"><button id="tabRec" class="on">Aufnahme</button><button id="tabDash">Dashboard</button></div>
 </header>
 
-<main>
-  <div id="bannerBle" class="banner bad hidden">Bluetooth ist in diesem Browser nicht verfügbar. Öffne die Seite in einer Web-Bluetooth-App (z. B. BLE Link oder Bluefy) über eine https-Adresse – oder teste mit dem <b>Demo-Modus</b> unten in den Einstellungen.</div>
-  <div id="bannerDemo" class="banner hidden">Demo-Modus aktiv: Die Sensoren werden simuliert und senden echte WitMotion-Datenpakete, damit du alles ausprobieren kannst.</div>
+<main id="viewRec">
+  <div id="bannerBle" class="banner bad hidden">Bluetooth ist in diesem Browser nicht verfügbar. Öffne die Seite in BLE Link oder Bluefy über die https-Adresse – oder teste mit dem <b>Demo-Modus</b> in den Einstellungen.</div>
+  <div id="bannerDemo" class="banner hidden">Demo-Modus aktiv: Sensoren und GPS werden simuliert (Abfahrt ca. 50 s, Lift ca. 45 s).</div>
   <div id="bannerHealth" class="banner warn hidden"></div>
 
   <!-- Sensoren -->
   <section class="card">
     <h2>Sensoren <button class="small" id="calBtn">Kalibrieren</button></h2>
     <div class="sensors">
-      <div class="sensor" data-side="L">
+      <div class="sensor">
         <div class="top"><span class="dot" id="dot-L"></span>Links</div>
         <div class="kv">Gerät <b id="dev-L">–</b></div>
         <div class="kv">Einbaulage <b id="geo-L">Standard</b></div>
@@ -101,7 +120,7 @@ details summary::-webkit-details-marker{display:none}
         <button class="small primary" id="btn-L">Verbinden</button>
         <button class="small" id="wiz-L">Einrichten</button>
       </div>
-      <div class="sensor" data-side="R">
+      <div class="sensor">
         <div class="top"><span class="dot" id="dot-R"></span>Rechts</div>
         <div class="kv">Gerät <b id="dev-R">–</b></div>
         <div class="kv">Einbaulage <b id="geo-R">Standard</b></div>
@@ -117,7 +136,8 @@ details summary::-webkit-details-marker{display:none}
         <button class="small" id="wiz-R">Einrichten</button>
       </div>
     </div>
-    <p class="muted" style="margin:10px 0 0">Einmalig je Sensor „Einrichten“ – erkennt die Einbaulage am Schuh. Danach reicht vor dem Start „Kalibrieren“ (gerade stehen, Ski flach).</p>
+    <div class="gpsline"><span class="dot" id="gpsDot"></span><span id="gpsText">GPS aus – startet mit der Aufnahme</span></div>
+    <p class="muted" style="margin:10px 0 0">Einmalig je Sensor „Einrichten“. Vor jedem Skitag „Kalibrieren“ (gerade stehen, Ski flach).</p>
   </section>
 
   <!-- Einrichtung -->
@@ -130,37 +150,42 @@ details summary::-webkit-details-marker{display:none}
 
   <!-- Abfahrt -->
   <section class="card">
-    <h2>Abfahrt <span id="runInfo" class="muted" style="text-transform:none;letter-spacing:0"></span></h2>
+    <h2><span id="runHead">Abfahrt</span> <span id="runInfo" class="muted" style="text-transform:none;letter-spacing:0"></span></h2>
     <button id="runBtn" class="primary">▶ Abfahrt starten</button>
-    <div id="runMsg" class="muted" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:8px"><button class="small hidden" id="forceBtn">⏸ Jetzt pausieren</button></div>
+    <div id="runMsg" class="muted" style="margin-top:6px"></div>
     <div class="stats">
       <div class="stat"><div class="v" id="lvTime">0:00</div><div class="k">Zeit</div></div>
       <div class="stat"><div class="v" id="lvTurns">0</div><div class="k">Kurven</div></div>
       <div class="stat"><div class="v" id="lvEdge">–</div><div class="k">Kantwinkel jetzt</div></div>
+      <div class="stat"><div class="v" id="lvSpeed">–</div><div class="k">Tempo</div></div>
+      <div class="stat"><div class="v" id="lvAlt">–</div><div class="k">Höhe</div></div>
+      <div class="stat"><div class="v" id="lvClimb">–</div><div class="k">Hm / Minute</div></div>
     </div>
     <div style="margin-top:10px"><canvas id="live" height="90"></canvas></div>
-    <div class="legend"><span style="--c:var(--l)">Linkskurve</span><span style="--c:var(--r)">Rechtskurve</span><span class="muted">Live-Signal der letzten 20 s</span></div>
+    <div class="legend"><span style="--c:var(--l)">Linkskurve</span><span style="--c:var(--r)">Rechtskurve</span><span>Live-Signal 20 s</span></div>
   </section>
 
   <!-- Auswertung -->
   <section class="card hidden" id="sumCard">
-    <h2><span id="sumTitle">Letzte Abfahrt</span> <button class="small" id="sumExport">CSV ↗︎</button></h2>
+    <h2><span id="sumTitle">Letzte Abfahrt</span> <button class="small" id="sumExport">Rohdaten ↗︎</button></h2>
     <div class="stats" id="sumStats"></div>
     <div class="cmp" id="sumCmp"></div>
     <div style="margin-top:12px"><canvas id="chart" height="150"></canvas></div>
-    <div class="legend"><span style="--c:var(--l)">Linkskurve</span><span style="--c:var(--r)">Rechtskurve</span><span class="muted">Punkte = Kurvenscheitel</span></div>
+    <div class="legend"><span style="--c:var(--l)">Linkskurve</span><span style="--c:var(--r)">Rechtskurve</span><span>Punkte = Kurvenscheitel</span></div>
     <div id="sumTips"></div>
   </section>
 
   <!-- Heute -->
   <section class="card">
-    <h2>Heute <button class="small" id="dayExport">Tag exportieren ↗︎</button></h2>
+    <h2>Heute <button class="small primary" id="dayExport">Tag exportieren ↗︎</button></h2>
+    <div class="target" id="targetLine"></div>
     <div class="runs" id="runs"><div class="muted">Noch keine Abfahrten.</div></div>
   </section>
 
   <!-- Log -->
   <section class="card">
-    <details open>
+    <details>
       <summary><h2 style="margin:0">Verbindung &amp; Datenaustausch <span class="muted" style="text-transform:none;letter-spacing:0">▾</span></h2></summary>
       <div id="log" style="margin-top:10px"></div>
       <div class="row" style="margin-top:8px"><button class="small" id="diagBtn">Diagnose für Claude exportieren ↗︎</button></div>
@@ -170,58 +195,100 @@ details summary::-webkit-details-marker{display:none}
   <!-- Einstellungen -->
   <section class="card">
     <h2>Einstellungen</h2>
-    <div class="set"><div>Demo-Modus<small>Simulierte Sensoren zum Ausprobieren</small></div><input type="checkbox" id="setDemo"></div>
-    <div class="set"><div>Abtastrate<small>Höher = genauer, mehr Akkuverbrauch</small></div><select id="setRate"><option value="20">20 Hz</option><option value="50">50 Hz</option><option value="100">100 Hz</option><option value="200">200 Hz</option></select></div>
-    <div class="set"><div>Alle Geräte in der Suche zeigen<small>Falls der Sensor nicht mit „WT“ erscheint</small></div><input type="checkbox" id="setAll"></div>
+    <div class="set"><div>Automatisch pausieren<small>Lift wird erkannt, Abfahrten werden automatisch getrennt</small></div><input type="checkbox" id="setAuto2"></div>
+    <div class="set"><div>Lift-Erkennung ab<small>Höhengewinn pro Minute</small></div><div style="white-space:nowrap"><input type="number" id="setClimb" min="10" max="80" step="5" style="width:64px"> Hm</div></div>
+    <div class="set"><div>Zielordner<small>So wie im Kurzbefehl „SkiSense sichern“ eingestellt</small></div><input type="text" id="setFolder" style="width:46%" placeholder="iCloud Drive/Ski"></div>
+    <div class="set"><div>Nach Abfahrt-Ende exportieren<small>Nur bei manuellem Beenden (iOS verlangt einen Tipp)</small></div><input type="checkbox" id="setAuto"></div>
+    <div class="set"><div>GPS aufzeichnen<small>Höhe, Tempo, Strecke – nötig für Auto-Pause</small></div><input type="checkbox" id="setGps"></div>
+    <div class="set"><div>Bildschirm wach halten</div><input type="checkbox" id="setWake"></div>
+    <div class="set"><div>Abtastrate</div><select id="setRate"><option value="20">20 Hz</option><option value="50">50 Hz</option><option value="100">100 Hz</option><option value="200">200 Hz</option></select></div>
+    <div class="set"><div>Kurvenschwelle<small>Ab diesem Kantwinkel zählt eine Kurve</small></div><div style="white-space:nowrap"><input type="number" id="setThr" min="3" max="25" step="1" style="width:64px"> °</div></div>
     <div class="set"><div>Links: Richtung umkehren</div><input type="checkbox" id="setInvL"></div>
     <div class="set"><div>Rechts: Richtung umkehren</div><input type="checkbox" id="setInvR"></div>
-    <div class="set"><div>Kurvenschwelle<small>Ab diesem Kantwinkel zählt eine Kurve</small></div><div><input type="number" id="setThr" min="3" max="25" step="1" style="width:64px"> °</div></div>
-    <div class="set"><div>Nach jeder Abfahrt exportieren<small>Öffnet direkt „In Dateien sichern“ (iCloud)</small></div><input type="checkbox" id="setAuto"></div>
-    <div class="set"><div>GPS aufzeichnen<small>Strecke und Höchsttempo</small></div><input type="checkbox" id="setGps"></div>
-    <div class="set"><div>Bildschirm wach halten<small>Während der Abfahrt</small></div><input type="checkbox" id="setWake"></div>
+    <div class="set"><div>Alle Geräte in der Suche zeigen</div><input type="checkbox" id="setAll"></div>
+    <div class="set"><div>Demo-Modus<small>Simulierte Sensoren und GPS</small></div><input type="checkbox" id="setDemo"></div>
     <div class="set"><div>Alle Daten löschen</div><button class="small danger" id="clearBtn">Löschen</button></div>
+  </section>
+</main>
+
+<!-- Dashboard -->
+<main id="viewDash" class="hidden">
+  <section class="card">
+    <h2>Tage vergleichen <label class="btn small" for="fileIn">Tages-Logs laden</label></h2>
+    <input type="file" id="fileIn" accept=".csv,text/csv,text/plain" multiple class="hidden">
+    <div class="chips" id="dayChips"><span class="muted">Noch keine Skitage.</span></div>
+    <p class="muted" style="margin:8px 0 0">Bis zu 4 Tage antippen. Gespeicherte Tage vom iPhone erscheinen automatisch, exportierte Dateien lädst du über „Tages-Logs laden“.</p>
+  </section>
+
+  <section class="card" id="kpiCard">
+    <h2>Kennzahlen</h2>
+    <div class="scroll"><table class="tbl" id="kpiTbl"></table></div>
+    <p class="muted" style="margin:8px 0 0">Fett = bester Wert der Auswahl.</p>
+  </section>
+
+  <section class="card">
+    <h2>Ø Kantwinkel je Abfahrt</h2>
+    <canvas id="chRuns" height="170"></canvas>
+    <div class="legend" id="lgRuns"></div>
+    <p class="muted" style="margin:6px 0 0">Zeigt, ob du im Lauf des Tages besser wirst oder müde.</p>
+  </section>
+
+  <section class="card">
+    <h2>Links gegen rechts</h2>
+    <div id="lrBars"></div>
+  </section>
+
+  <section class="card">
+    <h2>Verteilung der Kantwinkel</h2>
+    <canvas id="chDist" height="160"></canvas>
+    <div class="legend" id="lgDist"></div>
+    <p class="muted" style="margin:6px 0 0">Anteil der Kurven je 5°-Bereich. Weiter rechts = stärker aufgekantet.</p>
+  </section>
+
+  <section class="card">
+    <h2>Höchsttempo je Abfahrt</h2>
+    <canvas id="chSpeed" height="150"></canvas>
+    <div class="legend" id="lgSpeed"></div>
+  </section>
+
+  <section class="card">
+    <h2 id="profHead">Höhenprofil</h2>
+    <canvas id="chProf" height="160"></canvas>
+    <div class="legend"><span style="--c:color-mix(in srgb,var(--accent) 30%,transparent)">Abfahrt</span><span>Rest = Lift / Pause</span></div>
+    <h3 id="runTblHead">Abfahrten</h3>
+    <div class="scroll"><table class="tbl" id="runTbl"></table></div>
   </section>
 </main>
 
 <script>
 "use strict";
+{
 /* ---------- Grundlagen ---------- */
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const hex = b => Array.from(b, x => x.toString(16).padStart(2, "0")).join(" ").toUpperCase();
-const deg = a => { const r = Math.round(a); return `${r > 0 ? "+" : ""}${r === 0 ? 0 : r}°`; };
 const pad = n => String(n).padStart(2, "0");
 const mmss = s => `${Math.floor(s / 60)}:${pad(Math.floor(s % 60))}`;
+const hmin = s => s >= 3600 ? `${Math.floor(s / 3600)}:${pad(Math.floor(s % 3600 / 60))} h` : `${Math.round(s / 60)} min`;
+const deg = a => { const r = Math.round(a); return `${r > 0 ? "+" : ""}${r === 0 ? 0 : r}°`; };
 function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
-function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { log("Speichern im Browser fehlgeschlagen", "warn"); } }
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+const dstr = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const tstr = ts => new Date(ts).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+const dayLabel = k => { const [y, m, d] = k.split("-"); return `${d}.${m}.${y.slice(2)}`; };
+const fmt = (v, d = 0, u = "") => v == null || isNaN(v) ? "–" : `${Number(v).toFixed(d)}${u}`;
 
 // WitMotion BLE 5.0 (WT9011DCL / WT901BLECL)
-const UUID = {
-  svc: "0000ffe5-0000-1000-8000-00805f9a34fb",
-  notify: "0000ffe4-0000-1000-8000-00805f9a34fb",
-  write: "0000ffe9-0000-1000-8000-00805f9a34fb"
-};
+const UUID = { svc: "0000ffe5-0000-1000-8000-00805f9a34fb", notify: "0000ffe4-0000-1000-8000-00805f9a34fb", write: "0000ffe9-0000-1000-8000-00805f9a34fb" };
 const RATE_CODE = { 10: 0x06, 20: 0x07, 50: 0x08, 100: 0x09, 200: 0x0A };
-// Akku-Tabelle laut WitMotion (Register 0x64)
 const BAT = [[3.96, 100], [3.93, 90], [3.87, 75], [3.82, 60], [3.79, 50], [3.77, 40], [3.73, 30], [3.70, 20], [3.68, 15], [3.50, 10], [3.40, 5]];
 const batPct = v => { for (const [u, p] of BAT) if (v >= u) return p; return 0; };
-/* ---------- Geometrie: Kantwinkel unabhängig von der Einbaulage ---------- */
-const RAD = Math.PI / 180, DEG = 180 / Math.PI;
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-// Lotrichtung im Sensor-Koordinatensystem aus Roll/Pitch (Drehfolge Z-Y-X wie WitMotion)
-const downVec = s => { const r = s[7] * RAD, p = s[8] * RAD; return [-Math.sin(p), Math.sin(r) * Math.cos(p), Math.cos(r) * Math.cos(p)]; };
-const GEO_DEFAULT = { d0: [0, 0, 1], n: [-1, 0, 0], inv: false, wiz: false };
-function edgeAngle(geo, s) {
-  const d = downVec(s), n = geo.n, k = dot(d, n);
-  const dp = norm([d[0] - k * n[0], d[1] - k * n[1], d[2] - k * n[2]]);
-  return Math.atan2(dot(n, cross(geo.d0, dp)), dot(geo.d0, dp)) * DEG * (geo.inv ? -1 : 1);
-}
 
 const settings = Object.assign(
-  { rate: 50, showAll: false, thr: 8, autoExport: false, gps: true, wake: true, demo: !navigator.bluetooth },
+  { rate: 50, showAll: false, thr: 8, autoExport: false, gps: true, wake: true, demo: !navigator.bluetooth, autoPause: true, climbM: 25, folder: "iCloud Drive/Ski" },
   load("skisense.settings", {})
 );
 
@@ -230,33 +297,51 @@ const logLines = [];
 function log(msg, cls = "") {
   const t = new Date().toLocaleTimeString("de-DE");
   logLines.push({ t, msg, cls });
-  if (logLines.length > 150) logLines.shift();
-  const el = $("#log");
+  if (logLines.length > 200) logLines.shift();
+  const el = $("#log"); if (!el) return;
   const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 30;
-  el.innerHTML = logLines.map(l => `<div class="${l.cls}">${l.t}  ${l.msg.replace(/</g, "&lt;")}</div>`).join("");
+  el.innerHTML = logLines.map(l => `<div class="${l.cls}">${l.t}  ${esc(l.msg)}</div>`).join("");
   if (atBottom) el.scrollTop = el.scrollHeight;
 }
 
-/* ---------- Simulierte Welt (Demo) ---------- */
+/* ---------- Geometrie: Kantwinkel unabhängig von der Einbaulage ---------- */
+const RAD = Math.PI / 180, DEG = 180 / Math.PI;
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const downVec = s => { const r = s[7] * RAD, p = s[8] * RAD; return [-Math.sin(p), Math.sin(r) * Math.cos(p), Math.cos(r) * Math.cos(p)]; };
+const GEO_DEFAULT = { d0: [0, 0, 1], n: [-1, 0, 0], inv: false, wiz: false };
+function edgeAngle(geo, s) {
+  const d = downVec(s), n = geo.n, k = dot(d, n);
+  const dp = norm([d[0] - k * n[0], d[1] - k * n[1], d[2] - k * n[2]]);
+  return Math.atan2(dot(n, cross(geo.d0, dp)), dot(geo.d0, dp)) * DEG * (geo.inv ? -1 : 1);
+}
+
+/* ---------- Demo: simulierte Welt ---------- */
+const simPhase = { phase: "idle", since: Date.now() };
+function updateSimPhase() {
+  const now = Date.now();
+  if (recorder.day) {
+    const len = simPhase.phase === "run" ? 50000 : 45000;
+    if (simPhase.phase === "idle") { simPhase.phase = "run"; simPhase.since = now; }
+    else if (now - simPhase.since > len) { simPhase.phase = simPhase.phase === "run" ? "lift" : "run"; simPhase.since = now; }
+  } else { const p = recorder.run ? "run" : "idle"; if (p !== simPhase.phase) { simPhase.phase = p; simPhase.since = now; } }
+}
 const simWorld = {
   last: 0, phase: 0, t: 0, edge: 0,
   step(now) {
     if (!this.last) this.last = now;
     const dt = Math.min((now - this.last) / 1000, 0.2); this.last = now;
     if (dt <= 0) return;
-    this.t += dt;
-    if (wizard.side && wizard.step === 2) {
-      this.edge += (24 - this.edge) * Math.min(1, dt * 3);
-    } else if (recorder.active) {
+    this.t += dt; updateSimPhase();
+    if (wizard.side && wizard.step === 2) this.edge += (24 - this.edge) * Math.min(1, dt * 3);
+    else if (simPhase.phase === "run") {
       const f = 0.42 + 0.07 * Math.sin(this.t * 0.11) + 0.03 * Math.sin(this.t * 0.7);
       this.phase += 2 * Math.PI * f * dt;
-      const A = 34 + 7 * Math.sin(this.t * 0.05);
-      const s = Math.sin(this.phase);
-      this.edge = A * s * (s > 0 ? 1.0 : 0.68); // Linkskurven etwas flacher -> Tipp
-    } else {
-      this.edge = 1.5 * Math.sin(this.t * 0.8);
-      this.phase = 0;
-    }
+      const A = 34 + 7 * Math.sin(this.t * 0.05), s = Math.sin(this.phase);
+      this.edge = A * s * (s > 0 ? 1.0 : 0.68);
+    } else if (simPhase.phase === "lift") { this.edge = 4 * Math.sin(this.t * 1.7); this.phase = 0; }
+    else { this.edge = 1.5 * Math.sin(this.t * 0.8); this.phase = 0; }
   }
 };
 function buildFrame(v) {
@@ -273,13 +358,11 @@ class SimSensor {
   tick() {
     const now = Date.now(); simWorld.step(now);
     const e = wizard.side && wizard.side !== this.link.side ? 0 : simWorld.edge, outside = this.link.side === "L" ? e > 0 : e < 0;
-    let roll = e * (outside ? 1.05 : 0.86) + (Math.random() - 0.5) * 2.2 + this.mount;
+    const roll = e * (outside ? 1.05 : 0.86) + (Math.random() - 0.5) * 2.2 + this.mount;
     const dps = (roll - this.prev) * settings.rate; this.prev = roll;
-    const load = 1 + Math.abs(e) / 40 * 0.9 + (Math.random() - 0.5) * 0.15;
-    const rr = roll * Math.PI / 180;
-    const frame = buildFrame([load * Math.sin(rr) * 0.3, (Math.random() - 0.5) * 0.2, load * Math.cos(rr), dps, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 30, roll, 8 + (Math.random() - 0.5), (now / 100) % 360 - 180]);
+    const ld = 1 + Math.abs(e) / 40 * 0.9 + (Math.random() - 0.5) * 0.15, rr = roll * RAD;
     this.bat -= 0.0000004;
-    this.link.onBytes(frame);
+    this.link.onBytes(buildFrame([ld * Math.sin(rr) * 0.3, (Math.random() - 0.5) * 0.2, ld * Math.cos(rr), dps, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 30, roll, 8 + (Math.random() - 0.5), (now / 100) % 360 - 180]));
   }
   onCommand(b) {
     if (b[2] === 0x27 && b[3] === 0x64) {
@@ -290,12 +373,25 @@ class SimSensor {
     if (b[2] === 0x03) setTimeout(() => this.start(), 50);
   }
 }
+const simGps = {
+  timer: null, lat: 47.2620, lon: 11.3940, alt: 1450, hd: 0.7,
+  start() { clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 1000); },
+  stop() { clearInterval(this.timer); },
+  tick() {
+    updateSimPhase();
+    let sp = 0;
+    if (simPhase.phase === "run") { sp = 11 + Math.random() * 4; this.alt -= 2.6 + Math.random() * 0.8; this.hd += (Math.random() - 0.5) * 0.4; }
+    else if (simPhase.phase === "lift") { sp = 5; this.alt += 2.3; this.hd = 3.9; }
+    this.lat += Math.cos(this.hd) * sp / 111000; this.lon += Math.sin(this.hd) * sp / 75000;
+    gps.onFix(Date.now(), { latitude: this.lat, longitude: this.lon, altitude: this.alt + (Math.random() - 0.5) * 3, speed: sp, accuracy: 5, altitudeAccuracy: 4, heading: this.hd * DEG });
+  }
+};
 
 /* ---------- Sensor-Verbindung ---------- */
 class SensorLink {
   constructor(side) {
     Object.assign(this, { side, state: "idle", device: null, notifyChar: null, writeChar: null, buf: new Uint8Array(0),
-      packets: 0, periodPackets: 0, recent: [], lastAt: 0, latest: null, lastFrame: null, battery: null,
+      packets: 0, periodPackets: 0, recent: [], lastAt: 0, lastT: 0, latest: null, lastFrame: null, battery: null,
       userStop: false, sim: null, reconnectTry: 0, batTimer: null });
     this.geo = Object.assign({}, GEO_DEFAULT, load("skisense.geo." + side, {}));
     this.hist = []; this.framesFirst = []; this.framesLast = []; this.devName = null; this.batRaw = null;
@@ -310,13 +406,13 @@ class SensorLink {
     if (settings.demo) return this.startSim();
     if (!navigator.bluetooth) { log("Web Bluetooth nicht verfügbar – Seite in BLE Link oder Bluefy öffnen.", "bad"); return; }
     try {
-      this.setState("connecting", "Suche Sensor … (Namen beginnen mit „WT“)");
+      this.setState("connecting", "Suche Sensor …");
       this.device = await navigator.bluetooth.requestDevice(settings.showAll
         ? { acceptAllDevices: true, optionalServices: [UUID.svc] }
         : { filters: [{ namePrefix: "WT" }, { services: [UUID.svc] }], optionalServices: [UUID.svc] });
       this.devName = this.device.name || "WitMotion";
       this.device.addEventListener("gattserverdisconnected", () => this.onDisconnect());
-      log(`${this.side}: Gerät gewählt: ${this.device.name || this.device.id}`);
+      log(`${this.side}: Gerät gewählt: ${this.devName}`);
       await this.openGatt();
     } catch (e) { this.setState("idle", "Verbindung nicht hergestellt: " + e.message, "warn"); }
   }
@@ -339,7 +435,7 @@ class SensorLink {
     this.startBatteryPoll();
   }
   startSim() {
-    this.sim = new SimSensor(this); this.devName = "WT901BLE68 (Demo)";
+    this.sim = new SimSensor(this); this.devName = "WT901BLE67 (Demo)";
     this.setState("connecting", "Demo: verbinde simulierten WT9011DCL …");
     setTimeout(async () => {
       if (!this.sim) return;
@@ -402,7 +498,12 @@ class SensorLink {
   }
   onFrame(f) {
     const dv = new DataView(f.buffer, f.byteOffset, 20), g = o => dv.getInt16(o, true), now = Date.now();
-    const s = [now, g(2) / 32768 * 16, g(4) / 32768 * 16, g(6) / 32768 * 16,
+    // Bluetooth liefert Pakete paarweise: Zeitstempel gleichmäßig verteilen
+    const per = 1000 / settings.rate;
+    let t = this.lastT && now - this.lastT < per * 0.6 ? this.lastT + per : now;
+    if (t > now + per * 3) t = now;
+    this.lastT = t;
+    const s = [t, g(2) / 32768 * 16, g(4) / 32768 * 16, g(6) / 32768 * 16,
       g(8) / 32768 * 2000, g(10) / 32768 * 2000, g(12) / 32768 * 2000,
       g(14) / 32768 * 180, g(16) / 32768 * 180, g(18) / 32768 * 180];
     if (!this.packets) log(`${this.side} ← erstes Datenpaket: ${hex(f)}`, "rx");
@@ -417,42 +518,111 @@ class SensorLink {
     const dv = new DataView(f.buffer, f.byteOffset, 20);
     if (dv.getUint16(2, true) === 0x64) {
       const v = dv.getInt16(4, true); this.batRaw = v;
-      this.battery = v > 600 ? v / 200 : v / 100; // Doku nennt beide Skalierungen (396 ≙ 3,96 V bzw. 840 ≙ 100 %)
-      log(`${this.side} ← Akku Rohwert ${v} ≈ ${this.battery.toFixed(2)} V (${hex(f.subarray(0, 6))} …)`, "rx");
+      this.battery = v > 600 ? v / 200 : v / 100;
+      log(`${this.side} ← Akku Rohwert ${v} ≈ ${this.battery.toFixed(2)} V`, "rx");
     }
   }
   get rate() { return this.recent.length / 2; }
-  get fresh() { return this.latest && Date.now() - this.latest[0] < 1000; }
+  get fresh() { return this.latest && Date.now() - this.lastAt < 1000; }
 }
 const links = { L: new SensorLink("L"), R: new SensorLink("R") };
 
+/* ---------- GPS ---------- */
+// Fix: [zeit, lat, lon, hoehe_m, tempo_m/s, genauigkeit_m, hoehengenauigkeit_m, richtung]
+const gps = {
+  watch: null, track: [], last: null, period: 0, persistAt: 0,
+  get on() { return this.watch != null; },
+  start() {
+    if (this.on || !settings.gps) return;
+    if (settings.demo) { this.watch = "sim"; simGps.start(); log("GPS (Demo) gestartet", "ok"); return; }
+    if (!navigator.geolocation) { log("Kein GPS im Browser verfügbar", "warn"); return; }
+    this.watch = navigator.geolocation.watchPosition(p => this.onFix(Date.now(), p.coords),
+      e => log("GPS: " + e.message, "warn"), { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+    log("GPS gestartet", "ok");
+  },
+  stop() {
+    if (!this.on) return;
+    if (this.watch === "sim") simGps.stop(); else navigator.geolocation.clearWatch(this.watch);
+    this.watch = null; this.persist(); log("GPS gestoppt");
+  },
+  onFix(t, c) {
+    const f = [t, c.latitude, c.longitude, c.altitude ?? null, c.speed != null && c.speed >= 0 ? c.speed : null, c.accuracy ?? null, c.altitudeAccuracy ?? null, c.heading ?? null];
+    if (this.track.length && dstr(this.track[0][0]) !== dstr(t)) this.track = [];
+    this.track.push(f); this.last = f; this.period++;
+    if (recorder.run) recorder.run.gps.push(f);
+    if (t - this.persistAt > 60000) this.persist();
+  },
+  persist() { this.persistAt = Date.now(); if (this.track.length) db.put({ id: "gps-" + dstr(this.track[0][0]), pts: this.track }); },
+  get fresh() { return this.last && Date.now() - this.last[0] < 10000; },
+  speedNow() { return this.fresh && this.last[4] != null ? this.last[4] * 3.6 : null; }
+};
+// Median-Höhe um Zeitpunkt t (nur genaue Fixes), sucht von hinten
+function altAt(track, t, win = 4000) {
+  const v = [];
+  for (let i = track.length - 1; i >= 0; i--) {
+    const f = track[i]; if (f[0] < t - win) break;
+    if (f[0] > t + win || f[3] == null || (f[6] != null && f[6] > 30)) continue;
+    v.push(f[3]);
+  }
+  if (!v.length) return null; v.sort((a, b) => a - b); return v[v.length >> 1];
+}
+function climb(sec) {
+  const now = Date.now(), a = altAt(gps.track, now - 2000, 3000), b = altAt(gps.track, now - sec * 1000, 4000);
+  return a != null && b != null ? a - b : null;
+}
+function ascentStart(sec) {
+  const now = Date.now(); let best = null;
+  for (let i = gps.track.length - 1; i >= 0; i--) {
+    const f = gps.track[i]; if (f[0] < now - sec * 1000) break;
+    if (f[3] == null) continue;
+    const a = altAt(gps.track, f[0], 3000);
+    if (a != null && (!best || a <= best.a)) best = { a, t: f[0] };
+  }
+  return best ? best.t : now - 60000;
+}
+const hav = (a, b) => { const R = 6371000, la = (b[1] - a[1]) * RAD, lo = (b[2] - a[2]) * RAD;
+  const x = Math.sin(la / 2) ** 2 + Math.cos(a[1] * RAD) * Math.cos(b[1] * RAD) * Math.sin(lo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+function gpsRun(g, t0, t1) {
+  const good = g.filter(f => f[5] == null || f[5] <= 30);
+  let dist = 0, vmax = 0, prev = null;
+  for (const f of good) {
+    if (f[4] != null && f[4] < 42) vmax = Math.max(vmax, f[4] * 3.6);
+    if (prev) { const d = hav(prev, f), dt = (f[0] - prev[0]) / 1000; if (dt > 0 && d / dt < 45) dist += d; }
+    prev = f;
+  }
+  const a0 = altAt(g, t0 + 5000, 8000), a1 = altAt(g, t1 - 5000, 8000), durS = (t1 - t0) / 1000;
+  const hm = a0 != null && a1 != null ? a0 - a1 : null;
+  return { dist: good.length > 1 ? dist : null, vmax: good.length ? vmax : null, hm, altTop: a0, altBottom: a1,
+    vavg: good.length > 1 && durS > 0 ? dist / durS * 3.6 : null, slope: hm != null && dist > 50 ? hm / dist * 100 : null };
+}
+function nearestFix(g, t) { let b = null; for (const f of g) if (!b || Math.abs(f[0] - t) < Math.abs(b[0] - t)) b = f; return b && Math.abs(b[0] - t) < 4000 ? b : null; }
+
 /* ---------- Winkel ---------- */
 function angleOf(side, s) { return edgeAngle(links[side].geo, s); }
+function liveEdge() {
+  const v = ["L", "R"].filter(k => links[k].fresh).map(k => angleOf(k, links[k].latest));
+  return v.length ? avg(v) : null;
+}
 function avgDown(l, ms) {
   const now = Date.now(), v = l.hist.filter(s => now - s[0] <= ms).map(downVec);
   if (!v.length) return null;
   return norm(v.reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], [0, 0, 0]));
 }
 function saveGeo(k) { save("skisense.geo." + k, links[k].geo); $("#setInv" + k).checked = links[k].geo.inv; }
-function liveEdge() {
-  const v = ["L", "R"].filter(k => links[k].fresh).map(k => angleOf(k, links[k].latest));
-  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
-}
 function calibrate() {
   let n = 0;
   for (const k of ["L", "R"]) {
     const l = links[k]; if (!l.fresh) continue;
     const d0 = avgDown(l, 1000), g = l.geo;
     const nn = norm([g.n[0] - dot(g.n, d0) * d0[0], g.n[1] - dot(g.n, d0) * d0[1], g.n[2] - dot(g.n, d0) * d0[2]]);
-    g.d0 = d0; if (Math.hypot(...nn) > 0.5) g.n = nn; saveGeo(k); n++;
-    log(`${k}: kalibriert (Lot ${d0.map(x => x.toFixed(2)).join(" / ")})`, "ok");
+    g.d0 = d0; if (Math.abs(dot(g.n, d0)) < 0.9) g.n = nn; saveGeo(k); n++;
+    log(`${k}: kalibriert`, "ok");
   }
   if (!n) log("Kalibrieren: kein Sensor liefert gerade Daten", "warn");
 }
 
 /* ---------- Auswertung ---------- */
-const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
-function analyze(run) {
+function analyze(run, opt = {}) {
   const S = {};
   for (const k of ["L", "R"]) {
     const geo = run.geo ? run.geo[k] : links[k].geo;
@@ -492,42 +662,27 @@ function analyze(run) {
   }
   if (cur) turns.push(cur);
   const T = turns.filter(x => x.last - x.start >= 0.25);
+  if (opt.turnsOnly) return { n: T.length };
+  const g = run.gps || [];
+  for (const x of T) { const f = nearestFix(g, t0 + x.peakT * 1000); x.spd = f && f[4] != null ? f[4] * 3.6 : null; x.alt = f ? f[3] : null; }
   const L = T.filter(x => x.dir < 0), R = T.filter(x => x.dir > 0);
   const iv = []; for (let i = 1; i < T.length; i++) { const d = T[i].start - T[i - 1].start; if (d < 6) iv.push(d); }
   const mi = avg(iv), cv = iv.length > 2 ? Math.sqrt(avg(iv.map(d => (d - mi) ** 2))) / mi : null;
   const par = T.filter(x => x.l != null && x.r != null).map(x => Math.abs(Math.abs(x.l) - Math.abs(x.r)));
-  const gps = gpsStats(run.gps || []);
-  return {
+  return Object.assign({
     pts: sm, turns: T, n: T.length, nL: L.length, nR: R.length,
     avgL: avg(L.map(x => x.peak)), avgR: avg(R.map(x => x.peak)), max: T.length ? Math.max(...T.map(x => x.peak)) : 0,
-    rhythm: mi, cv, par: par.length ? avg(par) : null, gmax: T.length ? Math.max(...T.map(x => x.g)) : 0,
-    dur: (t1 - t0) / 1000, dist: gps.dist, vmax: gps.vmax
-  };
-}
-function gpsStats(g) {
-  let dist = 0, vmax = 0, prev = null;
-  for (const p of g) {
-    if (p[4] != null && p[4] > 30) continue;
-    if (p[3] != null) vmax = Math.max(vmax, p[3] * 3.6);
-    if (prev) {
-      const R = 6371000, toR = Math.PI / 180, dLa = (p[1] - prev[1]) * toR, dLo = (p[2] - prev[2]) * toR;
-      const a = Math.sin(dLa / 2) ** 2 + Math.cos(prev[1] * toR) * Math.cos(p[1] * toR) * Math.sin(dLo / 2) ** 2;
-      dist += 2 * R * Math.asin(Math.sqrt(a));
-    }
-    prev = p;
-  }
-  return { dist: g.length > 1 ? dist : null, vmax: g.length ? vmax : null };
+    rhythm: mi || null, cv, par: par.length ? avg(par) : null, gmax: T.length ? Math.max(...T.map(x => x.g)) : 0, dur: (t1 - t0) / 1000
+  }, gpsRun(g, t0, t1));
 }
 function makeTips(m) {
-  if (m.n < 4) return ["Zu wenige Kurven für eine Bewertung. Fahr eine längere Abfahrt oder senke die Kurvenschwelle in den Einstellungen."];
+  if (m.n < 4) return ["Zu wenige Kurven für eine Bewertung. Fahr eine längere Abfahrt oder senke die Kurvenschwelle."];
   const out = [], diff = Math.abs(m.avgL - m.avgR), base = Math.max(m.avgL, m.avgR);
-  if (base > 0 && diff / base > 0.15) {
-    const weak = m.avgL < m.avgR ? "Linkskurven" : "Rechtskurven";
-    out.push(`Deine ${weak} sind im Schnitt ${diff.toFixed(0)}° flacher aufgekantet. Nächste Abfahrt: genau auf diese Seite achten – Knie und Hüfte früher nach innen.`);
-  }
-  if (m.par != null && m.par > 7) out.push(`Am Kurvenscheitel stehen deine Ski im Schnitt ${m.par.toFixed(0)}° unterschiedlich auf der Kante. Versuch, den Innenski aktiv mitzukanten.`);
-  if (m.cv != null && m.cv > 0.35) out.push("Dein Kurvenrhythmus schwankt stark. Such dir einen gleichmäßigen Hang und fahr bewusst im Takt.");
-  if (base < 20) out.push("Die Kantwinkel sind noch eher flach. Auf einer breiten, leichten Piste mehr Druck auf den Außenski geben und die Ski weiter kippen.");
+  if (base > 0 && diff / base > 0.15) out.push(`Deine ${m.avgL < m.avgR ? "Linkskurven" : "Rechtskurven"} sind im Schnitt ${diff.toFixed(0)}° flacher aufgekantet. Nächste Abfahrt: auf diese Seite achten – Knie und Hüfte früher nach innen.`);
+  if (m.par != null && m.par > 7) out.push(`Am Kurvenscheitel stehen deine Ski im Schnitt ${m.par.toFixed(0)}° unterschiedlich auf der Kante. Den Innenski aktiv mitkanten.`);
+  if (m.cv != null && m.cv > 0.35) out.push("Dein Kurvenrhythmus schwankt stark. Einen gleichmäßigen Hang suchen und bewusst im Takt fahren.");
+  if (base < 20) out.push("Die Kantwinkel sind noch flach. Auf einer breiten, leichten Piste mehr Druck auf den Außenski und die Ski weiter kippen.");
+  if (m.slope != null && m.slope > 30 && m.cv != null && m.cv > 0.3) out.push("Auf diesem steilen Stück wird dein Takt unruhig – kürzere, kontrollierte Radien helfen.");
   if (!out.length) out.push("Starke Abfahrt: symmetrisch und gleichmäßiger Rhythmus. Nächster Schritt: etwas mehr Tempo und Kantwinkel.");
   return out.slice(0, 2);
 }
@@ -546,7 +701,7 @@ const db = {
     try { const d = await this.open(); return await new Promise((res, rej) => { const t = d.transaction("runs", mode); const r = fn(t.objectStore("runs")); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); }
     catch (e) { log("Lokaler Speicher nicht verfügbar: " + e.message, "warn"); return null; }
   },
-  put(run) { return this.tx("readwrite", s => s.put(run)); },
+  put(o) { return this.tx("readwrite", s => s.put(o)); },
   get(id) { return this.tx("readonly", s => s.get(id)); },
   clear() { return this.tx("readwrite", s => s.clear()); }
 };
@@ -555,75 +710,156 @@ const rawCache = {};
 async function getRaw(id) { return rawCache[id] || (rawCache[id] = await db.get(id)); }
 
 /* ---------- Aufnahme ---------- */
-let wakeLock = null, gpsWatch = null;
+let wakeLock = null;
 async function keepAwake(on) {
   try {
     if (on && settings.wake && "wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen");
     else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
   } catch (e) { log("Bildschirm wach halten nicht möglich – Auto-Sperre in iOS anpassen", "warn"); }
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && recorder.active) keepAwake(true); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && (recorder.run || recorder.day)) keepAwake(true); });
 
 const recorder = {
-  active: false, run: null, liveStats: null,
-  start() {
-    if (!links.L.fresh && !links.R.fresh) { $("#runMsg").textContent = "Erst mindestens einen Sensor verbinden – es kommen noch keine Daten an."; return; }
-    $("#runMsg").textContent = "";
-    this.run = { id: Date.now(), start: Date.now(), end: null, samples: { L: [], R: [] }, gps: [], geo: { L: Object.assign({}, links.L.geo), R: Object.assign({}, links.R.geo) } };
-    this.active = true; this.liveStats = null;
-    log(`Abfahrt ${runs.length + 1} gestartet`, "ok");
-    if (settings.gps && navigator.geolocation) {
-      gpsWatch = navigator.geolocation.watchPosition(
-        p => this.run && this.run.gps.push([Date.now(), p.coords.latitude, p.coords.longitude, p.coords.speed, p.coords.accuracy]),
-        e => log("GPS: " + e.message, "warn"), { enableHighAccuracy: true, maximumAge: 1000 });
-    }
-    keepAwake(true); render();
+  day: false, state: "idle", run: null, pre: { L: [], R: [] }, dayStart: 0, resumeAt: 0,
+  onSample(side, s) {
+    if (this.day || this.run) { const b = this.pre[side]; b.push(s); while (b.length && s[0] - b[0][0] > 15000) b.shift(); }
+    if (this.run) this.run.samples[side].push(s);
   },
-  onSample(side, s) { if (this.active) this.run.samples[side].push(s); },
-  stop() {
-    const run = this.run; this.active = false; run.end = Date.now();
-    if (gpsWatch != null) { navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null; }
-    keepAwake(false);
-    const m = analyze(run), nr = runs.length + 1;
+  sensorsOk() { if (links.L.fresh || links.R.fresh) return true; $("#runMsg").textContent = "Erst mindestens einen Sensor verbinden – es kommen noch keine Daten an."; return false; },
+  startDay() {
+    if (!this.sensorsOk()) return;
+    $("#runMsg").textContent = ""; this.day = true; this.state = "run"; this.dayStart = Date.now();
+    gps.start(); keepAwake(true); log("Skitag gestartet – automatisches Pausieren aktiv", "ok");
+    if (!settings.gps) log("GPS ist aus: Lift-Erkennung nur eingeschränkt möglich", "warn");
+    this.startRun(false);
+  },
+  stopDay() {
+    if (this.run) this.finishRun(Date.now(), true);
+    this.day = false; this.state = "idle"; gps.stop(); keepAwake(false); log("Skitag beendet", "ok"); render();
+  },
+  startManual() { if (!this.sensorsOk()) return; $("#runMsg").textContent = ""; gps.start(); keepAwake(true); this.startRun(false); },
+  stopManual() { this.finishRun(Date.now(), true); gps.stop(); keepAwake(false); },
+  startRun(withPre) {
+    const now = Date.now();
+    const run = { id: now, start: now, end: null, samples: { L: [], R: [] }, gps: [], auto: this.day,
+      geo: { L: Object.assign({}, links.L.geo), R: Object.assign({}, links.R.geo) } };
+    if (withPre) {
+      for (const k of ["L", "R"]) run.samples[k] = this.pre[k].slice();
+      const firsts = ["L", "R"].filter(k => run.samples[k].length).map(k => run.samples[k][0][0]);
+      if (firsts.length) run.start = Math.min(...firsts);
+      run.gps = gps.track.filter(f => f[0] >= run.start);
+    }
+    this.run = run; this.state = "run"; this.resumeAt = now;
+    log(`Abfahrt ${runs.length + 1} gestartet${withPre ? " (inkl. 15 s davor)" : ""}`, "ok"); render();
+  },
+  finishRun(endT, userTap) {
+    const run = this.run; this.run = null; if (!run) return null;
+    run.end = Math.max(endT, run.start + 1000);
+    for (const k of ["L", "R"]) run.samples[k] = run.samples[k].filter(s => s[0] <= run.end);
+    run.gps = run.gps.filter(f => f[0] <= run.end);
+    const m = analyze(run);
+    if (run.auto && m.n < 4 && !(m.hm != null && m.hm >= 15)) {
+      log(`Kurzer Abschnitt ohne Abfahrt verworfen (${m.n} Kurven, ${fmt(m.hm, 0)} Hm)`, "warn"); render(); return null;
+    }
+    const nr = runs.length + 1;
     const meta = { id: run.id, nr, start: run.start, end: run.end, n: m.n, nL: m.nL, nR: m.nR, avgL: m.avgL, avgR: m.avgR, max: m.max,
-      rhythm: m.rhythm, cv: m.cv, par: m.par, gmax: m.gmax, dur: m.dur, dist: m.dist, vmax: m.vmax, tips: makeTips(m),
-      rows: run.samples.L.length + run.samples.R.length };
+      rhythm: m.rhythm, cv: m.cv, par: m.par, gmax: m.gmax, dur: m.dur, dist: m.dist, vmax: m.vmax, vavg: m.vavg, hm: m.hm,
+      altTop: m.altTop, altBottom: m.altBottom, slope: m.slope, tips: makeTips(m),
+      rows: run.samples.L.length + run.samples.R.length,
+      turns: m.turns.map(x => [+x.peakT.toFixed(2), x.dir, +x.peak.toFixed(1), x.l == null ? null : +x.l.toFixed(1), x.r == null ? null : +x.r.toFixed(1),
+        +x.g.toFixed(2), +(x.last - x.start).toFixed(2), x.spd == null ? null : +x.spd.toFixed(1), x.alt == null ? null : Math.round(x.alt)]) };
     runs.push(meta); save("skisense.runs", runs); rawCache[run.id] = run;
-    log(`Abfahrt ${nr} beendet: ${m.n} Kurven, ${meta.rows} Messwerte`, "ok");
-    showSummary(meta, m);
-    renderRuns(); render();
-    if (settings.autoExport) exportFile(fileName(meta), runCSV(run)); // direkt im Tipp-Ereignis -> iOS erlaubt Teilen
-    db.put(run);
+    log(`Abfahrt ${nr} beendet: ${m.n} Kurven, ${fmt(m.hm, 0)} Hm, ${meta.rows} Messwerte`, "ok");
+    showSummary(meta, m); renderRuns(); render();
+    if (userTap && settings.autoExport) exportDay(dstr(run.start)); // im Tipp-Ereignis -> iOS erlaubt Teilen
+    db.put(run); gps.persist();
+    return meta;
+  },
+  recentTurns(sec) {
+    const now = Date.now(), from = now - sec * 1000;
+    const r = { start: from, end: now, samples: { L: this.pre.L.filter(s => s[0] >= from), R: this.pre.R.filter(s => s[0] >= from) } };
+    return analyze(r, { turnsOnly: true }).n;
+  },
+  tick() {
+    if (!this.day) return;
+    const now = Date.now(), c20 = climb(20), c15 = climb(15);
+    // Lift: Höhengewinn der letzten 40 s (nur seit Beginn dieser Abfahrt) entspricht mindestens der Steigrate pro Minute
+    const ref = Math.max(now - 40000, this.resumeAt), span = (now - 2000 - ref) / 1000;
+    const a1 = altAt(gps.track, now - 2000, 3000), a0 = altAt(gps.track, ref, 4000);
+    const c40 = a1 != null && a0 != null ? a1 - a0 : null;
+    if (this.state === "run" && span >= 20 && c40 != null && c40 >= Math.max(12, settings.climbM * span / 60)) {
+      const tA = Math.max(ascentStart(Math.min(180, (now - this.resumeAt) / 1000)), this.resumeAt);
+      this.finishRun(tA, false); this.state = "lift";
+      log(`Lift erkannt (+${c40.toFixed(0)} Hm in ${span.toFixed(0)} s) – Aufnahme pausiert`, "ok"); render();
+    } else if (this.state === "lift") {
+      const sp = gps.speedNow(), nT = this.recentTurns(12);
+      const byAlt = c20 != null && c20 <= -8;
+      const bySensor = nT >= 3 && (c20 == null || c20 <= 3);
+      const bySpeed = sp != null && sp >= 20 && c15 != null && c15 < -2;
+      if (byAlt || bySensor || bySpeed) {
+        this.startRun(true);
+        log(`Abfahrt erkannt (${byAlt ? "Höhe fällt" : bySensor ? "Kurven" : "Tempo"}) – Aufnahme läuft`, "ok");
+      }
+    }
+  },
+  force() {
+    if (!this.day) return;
+    if (this.state === "run") { this.finishRun(Date.now(), true); this.state = "lift"; log("Manuell pausiert"); }
+    else { this.startRun(true); log("Manuell fortgesetzt"); }
+    render();
   }
 };
 
 /* ---------- Export ---------- */
-const dstr = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-const tstr = ts => new Date(ts).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-const fileName = meta => `SkiSense_${dstr(meta.start)}_Abfahrt_${pad(meta.nr)}.csv`;
+const yymmdd = k => k.slice(2);
+const dayFileName = k => `${yymmdd(k)}_Ski_Abfahrten.csv`;
+const folderName = () => (settings.folder || "").split("/").map(s => s.trim()).filter(Boolean).pop() || "–";
 function runCSV(run) {
-  const head = "zeit_s,sensor,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,roll_deg,pitch_deg,yaw_deg,lat,lon,speed_kmh";
+  const head = "zeit_s,sensor,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,roll_deg,pitch_deg,yaw_deg,lat,lon,hoehe_m,tempo_kmh";
   const rows = [];
-  for (const k of ["L", "R"]) for (const s of run.samples[k]) rows.push([s[0], k, ...s.slice(1).map(v => v.toFixed(3)), "", "", ""]);
-  for (const g of run.gps) rows.push([g[0], "GPS", "", "", "", "", "", "", "", "", "", g[1].toFixed(6), g[2].toFixed(6), g[3] != null ? (g[3] * 3.6).toFixed(1) : ""]);
+  for (const k of ["L", "R"]) for (const s of run.samples[k]) rows.push([s[0], k, ...s.slice(1).map(v => v.toFixed(3)), "", "", "", ""]);
+  for (const g of run.gps) rows.push([g[0], "GPS", "", "", "", "", "", "", "", "", "", g[1].toFixed(6), g[2].toFixed(6), g[3] == null ? "" : g[3].toFixed(1), g[4] == null ? "" : (g[4] * 3.6).toFixed(1)]);
   rows.sort((a, b) => a[0] - b[0]);
   return head + "\n" + rows.map(r => [((r[0] - run.start) / 1000).toFixed(3), ...r.slice(1)].join(",")).join("\n");
 }
-function dayCSV(list) {
-  const head = "nr,start,ende,dauer_s,kurven,linkskurven,rechtskurven,kantwinkel_links_deg,kantwinkel_rechts_deg,kantwinkel_max_deg,rhythmus_s,gleichmaessigkeit_pct,parallel_diff_deg,max_g,strecke_m,vmax_kmh";
-  const f = (v, d = 1) => v == null ? "" : Number(v).toFixed(d);
-  return head + "\n" + list.map(m => [m.nr, new Date(m.start).toISOString(), new Date(m.end).toISOString(), f(m.dur, 0), m.n, m.nL, m.nR,
-    f(m.avgL), f(m.avgR), f(m.max), f(m.rhythm, 2), m.cv == null ? "" : f(Math.max(0, 1 - m.cv) * 100, 0), f(m.par), f(m.gmax, 2), f(m.dist, 0), f(m.vmax)].join(",")).join("\n");
+// Tagesmodell aus dem iPhone-Speicher (synchron, damit iOS das Teilen erlaubt)
+function localDay(k, track) {
+  const R = runs.filter(r => dstr(r.start) === k);
+  const turns = [];
+  for (const r of R) for (const t of (r.turns || [])) turns.push({ run: r.nr, t: t[0], dir: t[1], peak: t[2], l: t[3], r: t[4], g: t[5], dur: t[6], spd: t[7], alt: t[8] });
+  return { key: k, src: "iPhone", runs: R, turns, gps: track || [] };
+}
+function dayCSV(d) {
+  const f = (v, n = 1) => v == null || isNaN(v) ? "" : Number(v).toFixed(n);
+  const out = [`# SkiSense Tagesexport,version=3,datum=${d.key}`, "# ABFAHRTEN",
+    "nr,start,ende,dauer_s,kurven,linkskurven,rechtskurven,kw_links,kw_rechts,kw_max,rhythmus_s,gleichmaessigkeit_pct,ski_diff,max_g,strecke_m,hm_ab,hoehe_start_m,hoehe_ende_m,vmax_kmh,vavg_kmh,gefaelle_pct"];
+  for (const r of d.runs) out.push([r.nr, new Date(r.start).toISOString(), new Date(r.end).toISOString(), f(r.dur, 0), r.n, r.nL, r.nR, f(r.avgL), f(r.avgR), f(r.max),
+    f(r.rhythm, 2), r.cv == null ? "" : f(Math.max(0, 1 - r.cv) * 100, 0), f(r.par), f(r.gmax, 2), f(r.dist, 0), f(r.hm, 0), f(r.altTop, 0), f(r.altBottom, 0), f(r.vmax), f(r.vavg), f(r.slope, 0)].join(","));
+  out.push("# KURVEN", "abfahrt,zeit_s,richtung,kantwinkel,kw_l,kw_r,max_g,dauer_s,tempo_kmh,hoehe_m");
+  for (const t of d.turns) out.push([t.run, f(t.t, 2), t.dir > 0 ? "R" : "L", f(t.peak), f(t.l), f(t.r), f(t.g, 2), f(t.dur, 2), f(t.spd), f(t.alt, 0)].join(","));
+  out.push("# GPS", "zeit,lat,lon,hoehe_m,tempo_kmh,genauigkeit_m,phase");
+  let last = 0;
+  for (const g of d.gps) {
+    if (g[0] - last < 900) continue; last = g[0];
+    const inRun = d.runs.some(r => g[0] >= r.start && g[0] <= r.end);
+    out.push([new Date(g[0]).toISOString(), f(g[1], 6), f(g[2], 6), f(g[3], 1), g[4] == null ? "" : f(g[4] * 3.6), f(g[5], 0), inRun ? "abfahrt" : "lift"].join(","));
+  }
+  return out.join("\n");
+}
+function exportDay(k) {
+  const d = k === dstr(Date.now()) || !dash.cache[k] ? localDay(k, k === dstr(Date.now()) ? gps.track : (dash.cache[k] || {}).gps) : dash.cache[k];
+  if (!d.runs.length) { log(`Keine Abfahrten am ${dayLabel(k)} zum Exportieren`, "warn"); return; }
+  exportFile(dayFileName(k), dayCSV(d));
 }
 async function exportFile(name, text) {
   const type = name.endsWith(".txt") ? "text/plain" : "text/csv", blob = new Blob([text], { type });
   try {
     const file = new File([blob], name, { type });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: name });
+      await navigator.share({ files: [file] });
       log(`Export geteilt: ${name}`, "ok"); return;
     }
-  } catch (e) { if (e.name === "AbortError") { log("Export abgebrochen", "warn"); return; } }
+  } catch (e) { if (e.name === "AbortError") { log("Export abgebrochen", "warn"); return; } log("Teilen nicht möglich: " + e.message, "warn"); }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
@@ -636,6 +872,7 @@ function setupCanvas(c) {
   const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = +c.dataset.h;
   c.width = w * dpr; c.height = h * dpr; c.style.height = h + "px";
   const ctx = c.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  ctx.font = "10px -apple-system,system-ui"; ctx.lineJoin = "round";
   return { ctx, w, h };
 }
 function drawSeries(c, pts, opt) {
@@ -643,14 +880,14 @@ function drawSeries(c, pts, opt) {
   const padL = 30, padB = opt.axis ? 16 : 4, top = 4, ih = h - padB - top, iw = w - padL - 4;
   const lim = opt.lim || 60, tmin = opt.tmin, tmax = Math.max(opt.tmax, tmin + 1);
   const X = t => padL + (t - tmin) / (tmax - tmin) * iw, Y = v => top + ih / 2 - Math.max(-lim, Math.min(lim, v)) / lim * ih / 2;
-  ctx.font = "10px -apple-system,system-ui"; ctx.fillStyle = css("--muted"); ctx.strokeStyle = css("--line"); ctx.lineWidth = 1;
+  ctx.fillStyle = css("--muted"); ctx.strokeStyle = css("--line"); ctx.lineWidth = 1;
   for (const v of [-lim / 2, 0, lim / 2]) { ctx.beginPath(); ctx.moveTo(padL, Y(v)); ctx.lineTo(w - 4, Y(v)); ctx.stroke(); ctx.fillText((v > 0 ? "+" : "") + v + "°", 2, Y(v) + 3); }
   ctx.setLineDash([3, 3]);
   for (const v of [settings.thr, -settings.thr]) { ctx.beginPath(); ctx.moveTo(padL, Y(v)); ctx.lineTo(w - 4, Y(v)); ctx.stroke(); }
   ctx.setLineDash([]);
-  if (opt.axis) { const stepT = tmax - tmin > 120 ? 30 : tmax - tmin > 40 ? 10 : 5; for (let t = Math.ceil(tmin / stepT) * stepT; t <= tmax; t += stepT) { const x = Math.min(X(t) - 8, w - 26); ctx.fillText(mmss(t), x, h - 3); } }
+  if (opt.axis) { const st = tmax - tmin > 120 ? 30 : tmax - tmin > 40 ? 10 : 5; for (let t = Math.ceil(tmin / st) * st; t <= tmax; t += st) ctx.fillText(mmss(t), Math.min(X(t) - 8, w - 26), h - 3); }
   const cl = css("--l"), cr = css("--r");
-  ctx.lineWidth = 2; ctx.lineJoin = "round";
+  ctx.lineWidth = 2;
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1], b = pts[i]; if (!a || !b) continue;
     ctx.strokeStyle = (a.v + b.v) / 2 >= 0 ? cr : cl;
@@ -661,44 +898,87 @@ function drawSeries(c, pts, opt) {
     ctx.beginPath(); ctx.arc(X(t.peakT), Y(t.dir * t.peak), 3.5, 0, 7); ctx.fill(); ctx.stroke();
   }
 }
+const niceStep = r => { const s = Math.pow(10, Math.floor(Math.log10(r || 1))); const m = r / s; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * s; };
+// Mehrere Linien: series = [{color, pts:[{x,y}]}]
+function drawLines(c, series, o = {}) {
+  const { ctx, w, h } = setupCanvas(c);
+  const all = series.flatMap(s => s.pts).filter(p => p.y != null && !isNaN(p.y));
+  ctx.fillStyle = css("--muted");
+  if (!all.length) { ctx.font = "13px -apple-system,system-ui"; ctx.fillText("Noch keine Daten", 36, h / 2); return; }
+  const pl = 36, pr = 8, pt = 8, pb = 20, iw = w - pl - pr, ih = h - pt - pb;
+  let x0 = o.xmin ?? Math.min(...all.map(p => p.x)), x1 = o.xmax ?? Math.max(...all.map(p => p.x)); if (x1 === x0) { x0 -= 1; x1 += 1; }
+  const st = niceStep(Math.max(...all.map(p => p.y)) / 4), y0 = o.ymin ?? 0, y1 = Math.max(st, Math.ceil(Math.max(...all.map(p => p.y)) / st) * st);
+  const X = x => pl + (x - x0) / (x1 - x0) * iw, Y = y => pt + ih - (y - y0) / (y1 - y0) * ih;
+  ctx.strokeStyle = css("--line"); ctx.lineWidth = 1;
+  for (let y = y0; y <= y1 + 1e-9; y += st) { ctx.beginPath(); ctx.moveTo(pl, Y(y)); ctx.lineTo(w - pr, Y(y)); ctx.stroke(); ctx.fillText(`${+y.toFixed(1)}${o.yu || ""}`, 2, Y(y) + 3); }
+  const xs = o.xstep || niceStep((x1 - x0) / 5);
+  for (let x = Math.ceil(x0 / xs) * xs; x <= x1 + 1e-9; x += xs) { const lb = o.xfmt ? o.xfmt(x) : String(+x.toFixed(1)); ctx.fillText(lb, Math.max(pl - 4, Math.min(X(x) - ctx.measureText(lb).width / 2, w - pr - ctx.measureText(lb).width)), h - 5); }
+  for (const s of series) {
+    const P = s.pts.filter(p => p.y != null && !isNaN(p.y));
+    ctx.strokeStyle = s.color; ctx.fillStyle = s.color; ctx.lineWidth = 2;
+    ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(X(p.x), Y(p.y)) : ctx.moveTo(X(p.x), Y(p.y))); ctx.stroke();
+    if (P.length < 40) for (const p of P) { ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 3, 0, 7); ctx.fill(); }
+  }
+}
+function drawProfile(c, g, R) {
+  const { ctx, w, h } = setupCanvas(c);
+  const P = g.filter(f => f[3] != null && (f[6] == null || f[6] <= 30));
+  ctx.fillStyle = css("--muted");
+  if (P.length < 2) { ctx.font = "13px -apple-system,system-ui"; ctx.fillText("Keine GPS-Höhendaten", 36, h / 2); return; }
+  const pl = 40, pr = 8, pt = 8, pb = 20, iw = w - pl - pr, ih = h - pt - pb;
+  const t0 = P[0][0], t1 = P[P.length - 1][0] || t0 + 1;
+  let a0 = Math.min(...P.map(f => f[3])), a1 = Math.max(...P.map(f => f[3]));
+  const st = niceStep((a1 - a0) / 4 || 10); a0 = Math.floor(a0 / st) * st; a1 = Math.ceil(a1 / st) * st; if (a1 === a0) a1 = a0 + st;
+  const X = t => pl + (t - t0) / (t1 - t0) * iw, Y = a => pt + ih - (a - a0) / (a1 - a0) * ih;
+  for (const r of R) { const xa = X(Math.max(r.start, t0)), xb = X(Math.min(r.end, t1)); if (xb > xa) { ctx.fillStyle = css("--accent"); ctx.globalAlpha = 0.18; ctx.fillRect(xa, pt, xb - xa, ih); ctx.globalAlpha = 1; } }
+  ctx.strokeStyle = css("--line"); ctx.fillStyle = css("--muted"); ctx.lineWidth = 1;
+  for (let a = a0; a <= a1; a += st) { ctx.beginPath(); ctx.moveTo(pl, Y(a)); ctx.lineTo(w - pr, Y(a)); ctx.stroke(); ctx.fillText(Math.round(a) + " m", 2, Y(a) + 3); }
+  const span = (t1 - t0) / 60000, stM = span > 240 ? 60 : span > 90 ? 30 : span > 30 ? 10 : 5;
+  const d0 = new Date(t0); d0.setSeconds(0, 0); let t = d0.getTime() + (stM - d0.getMinutes() % stM) * 60000;
+  for (; t < t1; t += stM * 60000) ctx.fillText(tstr(t), Math.min(X(t) - 12, w - 32), h - 5);
+  ctx.strokeStyle = css("--text"); ctx.lineWidth = 1.5; ctx.beginPath();
+  P.forEach((f, i) => i ? ctx.lineTo(X(f[0]), Y(f[3])) : ctx.moveTo(X(f[0]), Y(f[3]))); ctx.stroke();
+}
 const liveBuf = [];
 function drawLive() {
   const now = Date.now(), e = liveEdge();
   if (e != null) liveBuf.push({ t: now / 1000, v: e }); else if (liveBuf.length && liveBuf[liveBuf.length - 1]) liveBuf.push(null);
   while (liveBuf.length && (!liveBuf[0] || now / 1000 - liveBuf[0].t > 20)) liveBuf.shift();
-  drawSeries($("#live"), liveBuf, { tmin: now / 1000 - 20, tmax: now / 1000, lim: 60 });
+  if (!$("#viewRec").classList.contains("hidden")) drawSeries($("#live"), liveBuf, { tmin: now / 1000 - 20, tmax: now / 1000, lim: 60 });
 }
 
-/* ---------- Anzeige ---------- */
-function stat(v, k) { return `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`; }
-const fmt = (v, d = 0, u = "") => v == null || isNaN(v) ? "–" : `${Number(v).toFixed(d)}${u}`;
+/* ---------- Anzeige Aufnahme ---------- */
+const stat = (v, k) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`;
 let currentSummary = null;
 function showSummary(meta, m) {
   currentSummary = meta;
   $("#sumCard").classList.remove("hidden");
   $("#sumTitle").textContent = `Abfahrt ${meta.nr} · ${tstr(meta.start)}`;
   const reg = meta.cv == null ? "–" : `${Math.round(Math.max(0, 1 - meta.cv) * 100)}<small>%</small>`;
-  let html = stat(meta.n, `Kurven (${meta.nL} L / ${meta.nR} R)`) + stat(fmt(meta.max, 0, "°"), "Max. Kantwinkel") + stat(mmss(meta.dur), "Dauer")
+  $("#sumStats").innerHTML = stat(meta.n, `Kurven (${meta.nL} L / ${meta.nR} R)`) + stat(fmt(meta.max, 0, "°"), "Max. Kantwinkel") + stat(mmss(meta.dur), "Dauer")
     + stat(meta.rhythm ? `${meta.rhythm.toFixed(1)}<small>s</small>` : "–", "Takt pro Kurve") + stat(reg, "Gleichmäßigkeit")
-    + stat(meta.par == null ? "–" : `${meta.par.toFixed(0)}°`, "Ski-Unterschied");
-  html += stat(fmt(meta.gmax, 1, "<small>g</small>"), "Max. Belastung");
-  html += stat(meta.dist == null ? "–" : `${(meta.dist / 1000).toFixed(2)}<small>km</small>`, "Strecke");
-  html += stat(meta.vmax == null ? "–" : `${meta.vmax.toFixed(0)}<small>km/h</small>`, "Höchsttempo");
-  $("#sumStats").innerHTML = html;
+    + stat(meta.par == null ? "–" : `${meta.par.toFixed(0)}°`, "Ski-Unterschied")
+    + stat(meta.vmax == null ? "–" : `${meta.vmax.toFixed(0)}<small>km/h</small>`, "Höchsttempo")
+    + stat(meta.vavg == null ? "–" : `${meta.vavg.toFixed(0)}<small>km/h</small>`, "Ø Tempo")
+    + stat(meta.hm == null ? "–" : `${meta.hm.toFixed(0)}<small>Hm</small>`, "Höhenmeter ↓")
+    + stat(meta.dist == null ? "–" : `${(meta.dist / 1000).toFixed(2)}<small>km</small>`, "Strecke")
+    + stat(meta.slope == null ? "–" : `${meta.slope.toFixed(0)}<small>%</small>`, "Ø Gefälle")
+    + stat(fmt(meta.gmax, 1, "<small>g</small>"), "Max. Belastung");
   const mx = Math.max(meta.avgL, meta.avgR, 1);
   $("#sumCmp").innerHTML = `<span>Ø links</span><div class="track"><i style="width:${meta.avgL / mx * 100}%;background:var(--l)"></i></div><b>${fmt(meta.avgL, 0, "°")}</b>`
     + `<span>Ø rechts</span><div class="track"><i style="width:${meta.avgR / mx * 100}%;background:var(--r)"></i></div><b>${fmt(meta.avgR, 0, "°")}</b>`;
-  $("#sumTips").innerHTML = meta.tips.map(t => `<div class="tip">💡 ${t}</div>`).join("");
+  $("#sumTips").innerHTML = (meta.tips || []).map(t => `<div class="tip">💡 ${esc(t)}</div>`).join("");
   const draw = mm => drawSeries($("#chart"), mm.pts.map(q => q && { t: q.t, v: q.s }), { tmin: 0, tmax: mm.dur, lim: 60, turns: mm.turns, axis: true });
   if (m) draw(m); else getRaw(meta.id).then(raw => { if (raw && currentSummary === meta) draw(analyze(raw)); else setupCanvas($("#chart")); });
 }
 function renderRuns() {
-  const today = dstr(Date.now()), list = runs.filter(r => dstr(r.start) === today);
+  const k = dstr(Date.now()), list = runs.filter(r => dstr(r.start) === k);
+  $("#targetLine").innerHTML = `Ziel: 📁 <b>${esc(folderName())}</b> · Datei <b>${esc(dayFileName(k))}</b>`;
   if (!list.length) { $("#runs").innerHTML = '<div class="muted">Noch keine Abfahrten.</div>'; return; }
   $("#runs").innerHTML = list.slice().reverse().map(r => `<div class="run">
     <div class="n">${r.nr}</div>
-    <div class="m"><b>${r.n} Kurven</b> · ${mmss(r.dur)} · Ø ${fmt(r.avgL, 0, "°")} L / ${fmt(r.avgR, 0, "°")} R<br><span class="muted">${tstr(r.start)} Uhr · ${r.rows} Messwerte</span></div>
-    <button class="small" data-show="${r.id}">Ansehen</button><button class="small" data-csv="${r.id}">CSV</button></div>`).join("");
+    <div class="m"><b>${r.n} Kurven</b> · ${mmss(r.dur)} · ${fmt(r.hm, 0, " Hm")} · ${fmt(r.vmax, 0, " km/h")}<br><span class="muted">${tstr(r.start)} Uhr · Ø ${fmt(r.avgL, 0, "°")} L / ${fmt(r.avgR, 0, "°")} R</span></div>
+    <button class="small" data-show="${r.id}">Ansehen</button></div>`).join("");
 }
 function render() {
   const now = Date.now();
@@ -724,66 +1004,141 @@ function render() {
     const btn = $("#btn-" + k);
     btn.textContent = l.state === "idle" ? "Verbinden" : "Trennen";
     btn.className = "small " + (l.state === "idle" ? "primary" : "");
-    if (l.state === "connected" && age != null && age > 3) warn.push(`Sensor ${l.side === "L" ? "links" : "rechts"}: keine Daten seit ${age.toFixed(0)} s`);
-    if (l.state === "lost") warn.push(`Sensor ${l.side === "L" ? "links" : "rechts"}: Verbindung verloren, verbinde neu …`);
+    if (l.state === "connected" && age != null && age > 3) warn.push(`Sensor ${k === "L" ? "links" : "rechts"}: keine Daten seit ${age.toFixed(0)} s`);
+    if (l.state === "lost") warn.push(`Sensor ${k === "L" ? "links" : "rechts"}: Verbindung verloren, verbinde neu …`);
   }
+  // GPS-Zeile
+  const gl = gps.last, gAge = gl ? (now - gl[0]) / 1000 : null;
+  $("#gpsDot").className = "dot " + (!gps.on ? "" : gAge != null && gAge < 10 ? "connected" : "connecting");
+  $("#gpsText").innerHTML = !gps.on ? (settings.gps ? "GPS aus – startet mit der Aufnahme" : "GPS in den Einstellungen deaktiviert")
+    : !gl ? "GPS sucht Position …"
+    : `GPS ±<b>${fmt(gl[5], 0)} m</b> · Höhe <b>${fmt(gl[3], 0)} m</b> (±${fmt(gl[6], 0)}) · <b>${gl[4] == null ? "–" : (gl[4] * 3.6).toFixed(0)} km/h</b> · vor ${gAge.toFixed(0)} s`;
+  if (gps.on && gAge != null && gAge > 15) warn.push(`GPS: keine Position seit ${gAge.toFixed(0)} s – Lift-Erkennung eingeschränkt`);
   const hb = $("#bannerHealth"); hb.classList.toggle("hidden", !warn.length); hb.textContent = "⚠︎ " + warn.join(" · ");
-  const pill = $("#pill");
-  if (recorder.active) { pill.className = "pill rec"; pill.textContent = `● REC ${mmss((now - recorder.run.start) / 1000)}`; }
+  // Kopfzeile & Knopf
+  const pill = $("#pill"), auto = settings.autoPause;
+  if (recorder.day && recorder.state === "lift") { pill.className = "pill lift"; pill.textContent = "⏸ Lift"; }
+  else if (recorder.run) { pill.className = "pill rec"; pill.textContent = `● ${mmss((now - recorder.run.start) / 1000)}`; }
   else if (warn.length) { pill.className = "pill warn"; pill.textContent = "Prüfen"; }
   else { pill.className = "pill " + (connected === 2 ? "ok" : ""); pill.textContent = connected === 2 ? "Bereit" : `${connected}/2 Sensoren`; }
-  const rb = $("#runBtn");
-  rb.textContent = recorder.active ? "■ Abfahrt beenden" : "▶ Abfahrt starten";
-  rb.className = recorder.active ? "danger" : "primary";
-  $("#runInfo").textContent = recorder.active ? `Nr. ${runs.length + 1}` : "";
+  const rb = $("#runBtn"), busy = recorder.day || recorder.run;
+  rb.textContent = recorder.day ? "■ Skitag beenden" : recorder.run ? "■ Abfahrt beenden" : auto ? "▶ Skitag starten" : "▶ Abfahrt starten";
+  rb.className = busy ? "danger" : "primary";
+  $("#runHead").textContent = auto || recorder.day ? "Skitag" : "Abfahrt";
+  $("#runInfo").textContent = recorder.day ? (recorder.state === "lift" ? "pausiert – Lift" : `Abfahrt ${runs.length + 1} läuft`) : recorder.run ? `Nr. ${runs.length + 1}` : "";
+  const fb = $("#forceBtn"); fb.classList.toggle("hidden", !recorder.day); fb.textContent = recorder.state === "lift" ? "▶ Jetzt fortsetzen" : "⏸ Jetzt pausieren";
   const e = liveEdge();
   $("#lvEdge").textContent = e == null ? "–" : deg(e);
-  if (recorder.active) $("#lvTime").textContent = mmss((now - recorder.run.start) / 1000);
+  $("#lvTime").textContent = recorder.run ? mmss((now - recorder.run.start) / 1000) : recorder.day ? "Lift" : "0:00";
+  $("#lvSpeed").innerHTML = gps.speedNow() == null ? "–" : `${gps.speedNow().toFixed(0)}<small>km/h</small>`;
+  $("#lvAlt").innerHTML = gl && gl[3] != null && gAge < 15 ? `${gl[3].toFixed(0)}<small>m</small>` : "–";
+  const c = gps.on ? climb(60) : null;
+  $("#lvClimb").textContent = c == null ? "–" : `${c > 0 ? "+" : ""}${c.toFixed(0)}`;
   $("#bannerDemo").classList.toggle("hidden", !settings.demo);
   $("#bannerBle").classList.toggle("hidden", !!navigator.bluetooth || settings.demo);
 }
 
-/* ---------- Bedienung ---------- */
-for (const k of ["L", "R"]) $("#btn-" + k).addEventListener("click", () => links[k].state === "idle" ? links[k].connect() : links[k].disconnect());
-$("#calBtn").addEventListener("click", calibrate);
-$("#runBtn").addEventListener("click", () => recorder.active ? recorder.stop() : recorder.start());
-$("#sumExport").addEventListener("click", async () => { if (!currentSummary) return; const raw = await getRaw(currentSummary.id); if (raw) exportFile(fileName(currentSummary), runCSV(raw)); else log("Rohdaten dieser Abfahrt nicht mehr vorhanden", "warn"); });
-$("#dayExport").addEventListener("click", () => {
-  const list = runs.filter(r => dstr(r.start) === dstr(Date.now()));
-  if (!list.length) { log("Heute noch keine Abfahrten zum Exportieren", "warn"); return; }
-  exportFile(`SkiSense_${dstr(Date.now())}_Tagesuebersicht.csv`, dayCSV(list));
-});
-$("#runs").addEventListener("click", async ev => {
-  const s = ev.target.dataset.show, c = ev.target.dataset.csv;
-  if (s) { const m = runs.find(r => r.id == s); if (m) { showSummary(m); $("#sumCard").scrollIntoView({ behavior: "smooth" }); } }
-  if (c) { const m = runs.find(r => r.id == c), raw = await getRaw(+c); if (m && raw) exportFile(fileName(m), runCSV(raw)); else log("Rohdaten nicht gefunden", "warn"); }
-});
-$("#clearBtn").addEventListener("click", async () => {
-  runs = []; save("skisense.runs", runs); for (const k in rawCache) delete rawCache[k]; await db.clear();
-  $("#sumCard").classList.add("hidden"); renderRuns(); log("Alle gespeicherten Abfahrten gelöscht", "warn");
-});
-function bindSetting(id, key, type) {
-  const el = $(id);
-  if (type === "check") el.checked = !!settings[key]; else el.value = settings[key];
-  el.addEventListener("change", () => {
-    const old = settings[key];
-    settings[key] = type === "check" ? el.checked : type === "num" ? +el.value : el.value;
-    save("skisense.settings", settings);
-    onSettingChange(key, old);
-  });
+/* ---------- Dashboard ---------- */
+const DAYC = ["--d1", "--d2", "--d3", "--d4"];
+const dash = {
+  files: {}, cache: {}, sel: load("skisense.dashsel", []),
+  async collect() {
+    const keys = [...new Set(runs.map(r => dstr(r.start)))];
+    const out = {};
+    for (const k of keys) {
+      let track = k === dstr(Date.now()) ? gps.track : null;
+      if (!track || !track.length) { const g = await db.get("gps-" + k); track = g ? g.pts : []; }
+      out[k] = localDay(k, track);
+    }
+    for (const k in this.files) if (!out[k]) out[k] = this.files[k];
+    this.cache = out; return out;
+  },
+  async open() {
+    const days = await this.collect(), keys = Object.keys(days).sort().reverse();
+    this.sel = this.sel.filter(k => days[k]);
+    if (!this.sel.length) this.sel = keys.slice(0, 2);
+    $("#dayChips").innerHTML = keys.length ? keys.map(k => {
+      const i = this.sel.indexOf(k);
+      return `<button class="chip ${i >= 0 ? "on" : ""}" style="--c:var(${i >= 0 ? DAYC[i] : "--accent"})" data-day="${k}">${dayLabel(k)}<small>${days[k].runs.length} Abf.${days[k].src === "Datei" ? " · Datei" : ""}</small></button>`;
+    }).join("") : '<span class="muted">Noch keine Skitage – fahr eine Abfahrt oder lade einen Tages-Log.</span>';
+    this.render(days);
+  },
+  toggle(k) {
+    const i = this.sel.indexOf(k);
+    if (i >= 0) this.sel.splice(i, 1); else { if (this.sel.length >= 4) this.sel.shift(); this.sel.push(k); }
+    save("skisense.dashsel", this.sel); this.open();
+  },
+  render(days) {
+    const D = this.sel.map((k, i) => ({ d: days[k], c: css(DAYC[i]), cv: DAYC[i], st: dayStats(days[k]) }));
+    // Kennzahlen
+    const rows = [["Abfahrten", "runs", 0, "", 1], ["Kurven", "turns", 0, "", 1], ["Aktive Zeit", "dur", "t", "", 1], ["Strecke", "km", 1, " km", 1],
+      ["Höhenmeter ↓", "hm", 0, "", 1], ["Höchsttempo", "vmax", 0, " km/h", 1], ["Ø Tempo", "vavg", 0, " km/h", 1],
+      ["Ø Kantwinkel links", "aL", 0, "°", 1], ["Ø Kantwinkel rechts", "aR", 0, "°", 1], ["Max. Kantwinkel", "max", 0, "°", 1],
+      ["Symmetrie L/R", "sym", 0, " %", 1], ["Takt pro Kurve", "rhythm", 1, " s", 0], ["Gleichmäßigkeit", "reg", 0, " %", 1],
+      ["Ski-Unterschied", "par", 0, "°", -1], ["Kurven pro Minute", "tpm", 1, "", 0], ["Max. Belastung", "gmax", 1, " g", 0]];
+    $("#kpiTbl").innerHTML = D.length ? `<tr><th></th>${D.map(x => `<th><span class="sw" style="--c:var(${x.cv})"></span>${dayLabel(x.d.key)}</th>`).join("")}</tr>`
+      + rows.map(([lb, key, dg, u, better]) => {
+        const vals = D.map(x => x.st[key]), ok = vals.filter(v => v != null && !isNaN(v));
+        const best = D.length > 1 && better && ok.length > 1 ? (better > 0 ? Math.max(...ok) : Math.min(...ok)) : null;
+        return `<tr><td>${lb}</td>${vals.map(v => `<td class="${v != null && v === best ? "best" : ""}">${dg === "t" ? (v ? hmin(v) : "–") : fmt(v, dg, u)}</td>`).join("")}</tr>`;
+      }).join("") : '<tr><td class="muted">Keinen Tag ausgewählt.</td></tr>';
+    const legend = D.map(x => `<span style="--c:var(${x.cv})">${dayLabel(x.d.key)}</span>`).join("");
+    for (const id of ["#lgRuns", "#lgDist", "#lgSpeed"]) $(id).innerHTML = legend;
+    // Kantwinkel je Abfahrt
+    drawLines($("#chRuns"), D.map(x => ({ color: x.c, pts: x.d.runs.map((r, i) => ({ x: i + 1, y: (r.nL + r.nR) ? (r.avgL * r.nL + r.avgR * r.nR) / (r.nL + r.nR) : null })) })), { xmin: 1, xstep: 1, yu: "°", xfmt: x => "#" + x });
+    // Verteilung
+    drawLines($("#chDist"), D.map(x => {
+      const b = Array(14).fill(0); for (const t of x.d.turns) b[Math.min(13, Math.floor(t.peak / 5))]++;
+      const n = x.d.turns.length || 1; return { color: x.c, pts: b.map((v, i) => ({ x: i * 5 + 2.5, y: v / n * 100 })) };
+    }), { xmin: 0, xmax: 70, xstep: 10, yu: "%", xfmt: x => x + "°" });
+    // Tempo
+    drawLines($("#chSpeed"), D.map(x => ({ color: x.c, pts: x.d.runs.map((r, i) => ({ x: i + 1, y: r.vmax })) })), { xmin: 1, xstep: 1, xfmt: x => "#" + x });
+    // Links/rechts
+    const mx = Math.max(1, ...D.flatMap(x => [x.st.aL || 0, x.st.aR || 0]));
+    $("#lrBars").innerHTML = D.length ? D.map(x => `<div style="margin-bottom:10px"><div class="muted"><span class="sw" style="--c:var(${x.cv})"></span>${dayLabel(x.d.key)} · Symmetrie ${fmt(x.st.sym, 0, " %")}</div>
+      <div class="cmp" style="margin-top:4px"><span>links</span><div class="track"><i style="width:${(x.st.aL || 0) / mx * 100}%;background:var(--l)"></i></div><b>${fmt(x.st.aL, 0, "°")}</b>
+      <span>rechts</span><div class="track"><i style="width:${(x.st.aR || 0) / mx * 100}%;background:var(--r)"></i></div><b>${fmt(x.st.aR, 0, "°")}</b></div></div>`).join("") : '<span class="muted">Keinen Tag ausgewählt.</span>';
+    // Höhenprofil & Tabelle erster Tag
+    const p = D[0];
+    $("#profHead").textContent = p ? `Höhenprofil ${dayLabel(p.d.key)}` : "Höhenprofil";
+    $("#runTblHead").textContent = p ? `Abfahrten ${dayLabel(p.d.key)}` : "Abfahrten";
+    if (p) drawProfile($("#chProf"), p.d.gps, p.d.runs); else setupCanvas($("#chProf"));
+    $("#runTbl").innerHTML = p ? `<tr><th>#</th><th>Start</th><th>Dauer</th><th>Kurven</th><th>Ø L/R</th><th>Hm</th><th>km/h</th></tr>`
+      + p.d.runs.map(r => `<tr><td>${r.nr}</td><td>${tstr(r.start)}</td><td>${mmss(r.dur)}</td><td>${r.n}</td><td>${fmt(r.avgL, 0)}/${fmt(r.avgR, 0)}°</td><td>${fmt(r.hm, 0)}</td><td>${fmt(r.vmax, 0)}</td></tr>`).join("") : "";
+  }
+};
+function dayStats(d) {
+  const R = d.runs, T = d.turns, L = T.filter(t => t.dir < 0), Rt = T.filter(t => t.dir > 0);
+  const sum = f => R.reduce((s, r) => s + (f(r) || 0), 0), dur = sum(r => r.dur);
+  const wavg = f => { let s = 0, w = 0; for (const r of R) { const v = f(r); if (v != null && !isNaN(v)) { s += v * r.dur; w += r.dur; } } return w ? s / w : null; };
+  const aL = L.length ? avg(L.map(t => t.peak)) : null, aR = Rt.length ? avg(Rt.map(t => t.peak)) : null;
+  const km = R.some(r => r.dist != null) ? sum(r => r.dist) / 1000 : null, hm = R.some(r => r.hm != null) ? sum(r => r.hm > 0 ? r.hm : 0) : null;
+  const vm = R.map(r => r.vmax).filter(v => v != null);
+  return { runs: R.length, turns: T.length, dur, km, hm, vmax: vm.length ? Math.max(...vm) : null, vavg: wavg(r => r.vavg), aL, aR,
+    max: T.length ? Math.max(...T.map(t => t.peak)) : null, sym: aL != null && aR != null ? 100 - Math.abs(aL - aR) / Math.max(aL, aR) * 100 : null,
+    rhythm: wavg(r => r.rhythm), reg: wavg(r => r.cv == null ? null : Math.max(0, 1 - r.cv) * 100), par: wavg(r => r.par),
+    tpm: dur ? T.length / (dur / 60) : null, gmax: R.length ? Math.max(...R.map(r => r.gmax || 0)) : null };
 }
-function onSettingChange(key, old) {
-  if (key === "demo") { for (const k of ["L", "R"]) if (links[k].state !== "idle") links[k].disconnect(); log(settings.demo ? "Demo-Modus an" : "Demo-Modus aus – echte Sensoren verbinden"); }
-  if (key === "rate") for (const k of ["L", "R"]) links[k].applyRate();
-  render();
+function parseDayCSV(text, name) {
+  const sec = {}; let cur = null, head = null, key = null;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim(); if (!line) continue;
+    if (line.startsWith("#")) { const m = line.match(/datum=(\d{4}-\d{2}-\d{2})/); if (m) key = m[1]; const s = line.replace(/^#\s*/, "").split(",")[0].trim(); if (/^[A-ZÄÖÜ]+$/.test(s)) { cur = s; sec[cur] = []; head = null; } continue; }
+    if (!cur) continue;
+    const c = line.split(",");
+    if (!head) { head = c; continue; }
+    const o = {}; head.forEach((h, i) => o[h] = c[i] === "" || c[i] == null ? null : c[i]); sec[cur].push(o);
+  }
+  const N = v => v == null ? null : +v;
+  const R = (sec.ABFAHRTEN || []).map(o => ({ nr: N(o.nr), start: Date.parse(o.start), end: Date.parse(o.ende), dur: N(o.dauer_s), n: N(o.kurven), nL: N(o.linkskurven), nR: N(o.rechtskurven),
+    avgL: N(o.kw_links), avgR: N(o.kw_rechts), max: N(o.kw_max), rhythm: N(o.rhythmus_s), cv: o.gleichmaessigkeit_pct == null ? null : 1 - N(o.gleichmaessigkeit_pct) / 100,
+    par: N(o.ski_diff), gmax: N(o.max_g), dist: N(o.strecke_m), hm: N(o.hm_ab), altTop: N(o.hoehe_start_m), altBottom: N(o.hoehe_ende_m), vmax: N(o.vmax_kmh), vavg: N(o.vavg_kmh), slope: N(o.gefaelle_pct) }));
+  if (!R.length) throw new Error("keine Abfahrten gefunden");
+  key = key || dstr(R[0].start);
+  const T = (sec.KURVEN || []).map(o => ({ run: N(o.abfahrt), t: N(o.zeit_s), dir: o.richtung === "R" ? 1 : -1, peak: N(o.kantwinkel), l: N(o.kw_l), r: N(o.kw_r), g: N(o.max_g), dur: N(o.dauer_s), spd: N(o.tempo_kmh), alt: N(o.hoehe_m) }));
+  const G = (sec.GPS || []).map(o => [Date.parse(o.zeit), N(o.lat), N(o.lon), N(o.hoehe_m), o.tempo_kmh == null ? null : N(o.tempo_kmh) / 3.6, N(o.genauigkeit_m), null, null]);
+  return { key, src: "Datei", runs: R, turns: T, gps: G, name };
 }
-bindSetting("#setDemo", "demo", "check"); bindSetting("#setRate", "rate", "num"); bindSetting("#setAll", "showAll", "check");
-bindSetting("#setThr", "thr", "num");
-for (const k of ["L", "R"]) {
-  const el = $("#setInv" + k); el.checked = links[k].geo.inv;
-  el.addEventListener("change", () => { links[k].geo.inv = el.checked; saveGeo(k); log(`${k}: Richtung ${el.checked ? "umgekehrt" : "normal"}`); });
-}
-bindSetting("#setAuto", "autoExport", "check"); bindSetting("#setGps", "gps", "check"); bindSetting("#setWake", "wake", "check");
 
 /* ---------- Einrichtungs-Assistent ---------- */
 const wizard = {
@@ -796,10 +1151,7 @@ const wizard = {
     this.show("1/2", "Sensor fest am Schuh montieren, Schuh anziehen und <b>gerade auf ebenem Boden stehen</b>. Dann auf „Weiter“ tippen und kurz stillhalten.", 0, true);
     $("#wizCard").scrollIntoView({ behavior: "smooth", block: "center" }); render();
   },
-  show(step, html, pct, btn) {
-    $("#wizStep").textContent = step; $("#wizText").innerHTML = html;
-    $("#wizBar").style.width = pct + "%"; $("#wizNext").classList.toggle("hidden", !btn);
-  },
+  show(step, html, pct, btn) { $("#wizStep").textContent = step; $("#wizText").innerHTML = html; $("#wizBar").style.width = pct + "%"; $("#wizNext").classList.toggle("hidden", !btn); },
   async next() {
     const l = links[this.side];
     if (this.step === 1) {
@@ -825,48 +1177,120 @@ const wizard = {
       l.geo = { d0: this.d0, n: norm(n), inv: false, wiz: true }; saveGeo(this.side);
       log(`${this.side}: eingerichtet – Kippachse ${l.geo.n.map(x => x.toFixed(2)).join(" / ")}`, "ok");
       this.step = 3;
-      this.show("fertig", `Fertig ✓ Rechts kippen ergibt jetzt positive Winkel (aktuell ${angleOf(this.side, l.latest).toFixed(0)}°). Die Einstellung bleibt gespeichert.`, 100, true);
+      this.show("fertig", `Fertig ✓ Rechts kippen ergibt jetzt positive Winkel (aktuell ${angleOf(this.side, l.latest).toFixed(0)}°).`, 100, true);
       $("#wizNext").textContent = "Schließen";
     }
   },
   cancel(msg) { if (msg) log(`Einrichtung: ${msg}`, "warn"); this.close(); },
   close() { clearInterval(this.timer); this.side = null; this.step = 0; $("#wizNext").textContent = "Weiter"; $("#wizCard").classList.add("hidden"); render(); }
 };
-for (const k of ["L", "R"]) $("#wiz-" + k).addEventListener("click", () => wizard.start(k));
+
+/* ---------- Bedienung ---------- */
+function showView(v) {
+  $("#viewRec").classList.toggle("hidden", v !== "rec"); $("#viewDash").classList.toggle("hidden", v !== "dash");
+  $("#tabRec").classList.toggle("on", v === "rec"); $("#tabDash").classList.toggle("on", v === "dash");
+  window.scrollTo(0, 0); if (v === "dash") dash.open();
+}
+$("#tabRec").addEventListener("click", () => showView("rec"));
+$("#tabDash").addEventListener("click", () => showView("dash"));
+for (const k of ["L", "R"]) {
+  $("#btn-" + k).addEventListener("click", () => links[k].state === "idle" ? links[k].connect() : links[k].disconnect());
+  $("#wiz-" + k).addEventListener("click", () => wizard.start(k));
+}
 $("#wizNext").addEventListener("click", () => wizard.next());
 $("#wizCancel").addEventListener("click", () => wizard.cancel());
+$("#calBtn").addEventListener("click", calibrate);
+$("#runBtn").addEventListener("click", () => {
+  if (recorder.day) recorder.stopDay();
+  else if (recorder.run) recorder.stopManual();
+  else if (settings.autoPause) recorder.startDay();
+  else recorder.startManual();
+});
+$("#forceBtn").addEventListener("click", () => recorder.force());
+$("#sumExport").addEventListener("click", async () => {
+  if (!currentSummary) return;
+  const raw = rawCache[currentSummary.id];
+  if (raw) { exportFile(`SkiSense_${yymmdd(dstr(currentSummary.start))}_Abfahrt_${pad(currentSummary.nr)}_roh.csv`, runCSV(raw)); return; }
+  const r2 = await getRaw(currentSummary.id);
+  if (r2) log("Rohdaten geladen – bitte nochmal auf „Rohdaten“ tippen", "warn"); else log("Rohdaten dieser Abfahrt nicht mehr vorhanden", "warn");
+});
+$("#dayExport").addEventListener("click", () => exportDay(dstr(Date.now())));
+$("#runs").addEventListener("click", ev => {
+  const s = ev.target.dataset.show; if (!s) return;
+  const m = runs.find(r => r.id == s); if (m) { showSummary(m); getRaw(m.id); $("#sumCard").scrollIntoView({ behavior: "smooth" }); }
+});
+$("#dayChips").addEventListener("click", ev => { const b = ev.target.closest("[data-day]"); if (b) dash.toggle(b.dataset.day); });
+$("#fileIn").addEventListener("change", async ev => {
+  for (const f of ev.target.files) {
+    try { const d = parseDayCSV(await f.text(), f.name); dash.files[d.key] = d; if (!dash.sel.includes(d.key)) { if (dash.sel.length >= 4) dash.sel.shift(); dash.sel.push(d.key); } log(`Tages-Log geladen: ${f.name} (${d.runs.length} Abfahrten)`, "ok"); }
+    catch (e) { log(`${f.name}: kein SkiSense-Tages-Log (${e.message})`, "warn"); alertBox(`${f.name} ist kein SkiSense-Tagesexport.`); }
+  }
+  ev.target.value = ""; save("skisense.dashsel", dash.sel); dash.open();
+});
+function alertBox(msg) { const c = $("#dayChips"); const d = document.createElement("div"); d.className = "banner warn"; d.style.width = "100%"; d.textContent = msg; c.prepend(d); setTimeout(() => d.remove(), 6000); }
+$("#clearBtn").addEventListener("click", async () => {
+  if ($("#clearBtn").dataset.arm !== "1") { $("#clearBtn").dataset.arm = "1"; $("#clearBtn").textContent = "Sicher? Nochmal tippen"; setTimeout(() => { $("#clearBtn").dataset.arm = ""; $("#clearBtn").textContent = "Löschen"; }, 4000); return; }
+  runs = []; save("skisense.runs", runs); for (const k in rawCache) delete rawCache[k]; gps.track = []; await db.clear();
+  $("#clearBtn").dataset.arm = ""; $("#clearBtn").textContent = "Löschen";
+  $("#sumCard").classList.add("hidden"); renderRuns(); log("Alle gespeicherten Abfahrten gelöscht", "warn");
+});
+function bindSetting(id, key, type) {
+  const el = $(id);
+  if (type === "check") el.checked = !!settings[key]; else el.value = settings[key];
+  el.addEventListener("change", () => {
+    settings[key] = type === "check" ? el.checked : type === "num" ? +el.value : el.value;
+    save("skisense.settings", settings); onSettingChange(key);
+  });
+}
+function onSettingChange(key) {
+  if (key === "demo") { for (const k of ["L", "R"]) if (links[k].state !== "idle") links[k].disconnect(); if (gps.on) { gps.stop(); } log(settings.demo ? "Demo-Modus an" : "Demo-Modus aus – echte Sensoren verbinden"); }
+  if (key === "rate") for (const k of ["L", "R"]) links[k].applyRate();
+  if (key === "folder") renderRuns();
+  if (key === "gps" && !settings.gps) gps.stop();
+  render();
+}
+bindSetting("#setDemo", "demo", "check"); bindSetting("#setRate", "rate", "num"); bindSetting("#setAll", "showAll", "check");
+bindSetting("#setThr", "thr", "num"); bindSetting("#setAuto", "autoExport", "check"); bindSetting("#setGps", "gps", "check");
+bindSetting("#setWake", "wake", "check"); bindSetting("#setAuto2", "autoPause", "check"); bindSetting("#setClimb", "climbM", "num");
+bindSetting("#setFolder", "folder", "text");
+for (const k of ["L", "R"]) {
+  const el = $("#setInv" + k); el.checked = links[k].geo.inv;
+  el.addEventListener("change", () => { links[k].geo.inv = el.checked; saveGeo(k); log(`${k}: Richtung ${el.checked ? "umgekehrt" : "normal"}`); });
+}
 
 /* ---------- Diagnose-Export ---------- */
 $("#diagBtn").addEventListener("click", () => {
-  const out = ["SkiSense Diagnose", `Zeit: ${new Date().toString()}`, `Browser: ${navigator.userAgent}`,
-    `Web Bluetooth: ${!!navigator.bluetooth}, https: ${window.isSecureContext}`, `Einstellungen: ${JSON.stringify(settings)}`, ""];
+  const out = ["SkiSense Diagnose v3", `Zeit: ${new Date().toString()}`, `Browser: ${navigator.userAgent}`,
+    `Web Bluetooth: ${!!navigator.bluetooth}, https: ${window.isSecureContext}`, `Einstellungen: ${JSON.stringify(settings)}`,
+    `Skitag aktiv: ${recorder.day}, Zustand: ${recorder.state}, GPS an: ${gps.on}, GPS-Fixes heute: ${gps.track.length}`, ""];
   for (const k of ["L", "R"]) {
     const l = links[k];
     out.push(`== Sensor ${k} ==`, `Gerät: ${l.devName || "-"}  Status: ${l.state}  Pakete: ${l.packets}  Rate: ${l.rate.toFixed(1)} Hz`,
-      `Akku-Rohwert: ${l.batRaw ?? "-"}  Geometrie: ${JSON.stringify(l.geo)}`,
-      "Erste Frames:", ...l.framesFirst, "Letzte Frames:", ...l.framesLast, "");
+      `Akku-Rohwert: ${l.batRaw ?? "-"}  Geometrie: ${JSON.stringify(l.geo)}`, "Erste Frames:", ...l.framesFirst, "Letzte Frames:", ...l.framesLast, "");
   }
+  out.push("== GPS (letzte 30 Fixes) ==", ...gps.track.slice(-30).map(f => f.map(v => v == null ? "" : typeof v === "number" ? +v.toFixed(6) : v).join(",")), "");
   out.push("== Log ==", ...logLines.map(x => `${x.t} ${x.msg}`));
-  exportFile(`SkiSense_Diagnose_${dstr(Date.now())}.txt`, out.join("\n"));
+  exportFile(`SkiSense_Diagnose_${yymmdd(dstr(Date.now()))}.txt`, out.join("\n"));
 });
 
 /* ---------- Takt ---------- */
-setInterval(() => { render(); drawLive(); }, 200);
+setInterval(() => { render(); drawLive(); }, 250);
 setInterval(() => {
-  if (!recorder.active) return;
-  const m = analyze(recorder.run); $("#lvTurns").textContent = m.n;
-}, 1500);
+  recorder.tick();
+  if (recorder.run) $("#lvTurns").textContent = analyze({ start: recorder.run.start, end: Date.now(), samples: recorder.run.samples, geo: recorder.run.geo }, { turnsOnly: true }).n;
+}, 1000);
 setInterval(() => {
-  for (const k of ["L", "R"]) {
-    const l = links[k];
-    if (l.state === "connected") log(`${k}: ${l.periodPackets} Pakete in 10 s (${l.rate.toFixed(0)} Hz)`);
-    l.periodPackets = 0;
-  }
+  for (const k of ["L", "R"]) { const l = links[k]; if (l.state === "connected") log(`${k}: ${l.periodPackets} Pakete in 10 s (${l.rate.toFixed(0)} Hz)`); l.periodPackets = 0; }
+  if (gps.on) log(`GPS: ${gps.period} Positionen in 10 s`); gps.period = 0;
 }, 10000);
 
 log(navigator.bluetooth ? "Web Bluetooth verfügbar" : "Kein Web Bluetooth in diesem Browser – Demo-Modus nutzbar", navigator.bluetooth ? "ok" : "warn");
 if (!window.isSecureContext) log("Seite läuft nicht über https – Web Bluetooth braucht eine https-Adresse", "warn");
+db.get("gps-" + dstr(Date.now())).then(g => { if (g && g.pts && !gps.track.length) gps.track = g.pts; });
 renderRuns(); render();
+// Test-Hooks
+window.__ss = { recorder, gps, runs: () => runs, dash, links, parseDayCSV, dayCSV, localDay, simPhase };
+}
 </script>
 </body>
 </html>
