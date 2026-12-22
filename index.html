@@ -758,16 +758,10 @@ const recorder = {
     for (const k of ["L", "R"]) run.samples[k] = run.samples[k].filter(s => s[0] <= run.end);
     run.gps = run.gps.filter(f => f[0] <= run.end);
     const m = analyze(run);
-    if (run.auto && m.n < 4 && !(m.hm != null && m.hm >= 15)) {
+    if (run.auto && !userTap && m.n < 4 && !(m.hm != null && m.hm >= 15)) {
       log(`Kurzer Abschnitt ohne Abfahrt verworfen (${m.n} Kurven, ${fmt(m.hm, 0)} Hm)`, "warn"); render(); return null;
     }
-    const nr = runs.length + 1;
-    const meta = { id: run.id, nr, start: run.start, end: run.end, n: m.n, nL: m.nL, nR: m.nR, avgL: m.avgL, avgR: m.avgR, max: m.max,
-      rhythm: m.rhythm, cv: m.cv, par: m.par, gmax: m.gmax, dur: m.dur, dist: m.dist, vmax: m.vmax, vavg: m.vavg, hm: m.hm,
-      altTop: m.altTop, altBottom: m.altBottom, slope: m.slope, tips: makeTips(m),
-      rows: run.samples.L.length + run.samples.R.length,
-      turns: m.turns.map(x => [+x.peakT.toFixed(2), x.dir, +x.peak.toFixed(1), x.l == null ? null : +x.l.toFixed(1), x.r == null ? null : +x.r.toFixed(1),
-        +x.g.toFixed(2), +(x.last - x.start).toFixed(2), x.spd == null ? null : +x.spd.toFixed(1), x.alt == null ? null : Math.round(x.alt)]) };
+    const meta = buildMeta(run, m, runs.length + 1), nr = meta.nr;
     runs.push(meta); save("skisense.runs", runs); rawCache[run.id] = run;
     log(`Abfahrt ${nr} beendet: ${m.n} Kurven, ${fmt(m.hm, 0)} Hm, ${meta.rows} Messwerte`, "ok");
     showSummary(meta, m); renderRuns(); render();
@@ -810,6 +804,15 @@ const recorder = {
   }
 };
 
+function buildMeta(run, m, nr) {
+  return { id: run.id, nr, start: run.start, end: run.end || Date.now(), n: m.n, nL: m.nL, nR: m.nR, avgL: m.avgL, avgR: m.avgR, max: m.max,
+    rhythm: m.rhythm, cv: m.cv, par: m.par, gmax: m.gmax, dur: m.dur, dist: m.dist, vmax: m.vmax, vavg: m.vavg, hm: m.hm,
+    altTop: m.altTop, altBottom: m.altBottom, slope: m.slope, tips: makeTips(m),
+    rows: run.samples.L.length + run.samples.R.length,
+    turns: m.turns.map(x => [+x.peakT.toFixed(2), x.dir, +x.peak.toFixed(1), x.l == null ? null : +x.l.toFixed(1), x.r == null ? null : +x.r.toFixed(1),
+      +x.g.toFixed(2), +(x.last - x.start).toFixed(2), x.spd == null ? null : +x.spd.toFixed(1), x.alt == null ? null : Math.round(x.alt)]) };
+}
+
 /* ---------- Export ---------- */
 const yymmdd = k => k.slice(2);
 const dayFileName = k => `${yymmdd(k)}_Ski_Abfahrten.csv`;
@@ -825,6 +828,11 @@ function runCSV(run) {
 // Tagesmodell aus dem iPhone-Speicher (synchron, damit iOS das Teilen erlaubt)
 function localDay(k, track) {
   const R = runs.filter(r => dstr(r.start) === k);
+  if (recorder.run && dstr(recorder.run.start) === k) {
+    const cur = recorder.run, m = analyze(Object.assign({}, cur, { end: Date.now() }));
+    R.push(buildMeta(Object.assign({}, cur, { end: Date.now() }), m, runs.length + 1));
+    log(`Laufende Abfahrt ${runs.length + 1} ist im Export enthalten (Stand jetzt)`);
+  }
   const turns = [];
   for (const r of R) for (const t of (r.turns || [])) turns.push({ run: r.nr, t: t[0], dir: t[1], peak: t[2], l: t[3], r: t[4], g: t[5], dur: t[6], spd: t[7], alt: t[8] });
   return { key: k, src: "iPhone", runs: R, turns, gps: track || [] };
