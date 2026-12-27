@@ -163,12 +163,24 @@ details>summary.muted{font-size:14px;padding:6px 0}
 .badge small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
 .recs{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:14px}
 .recs b{font-variant-numeric:tabular-nums;text-align:right}
+.carvebox{margin-top:10px;padding:12px;border-radius:12px;background:var(--chip)}
+.cdrow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+.big2{font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.cbar{height:14px;border-radius:7px;background:var(--warn);overflow:hidden}
+.cbar i{display:block;height:100%;background:var(--ok);border-radius:7px;transition:width 1s cubic-bezier(.2,.7,.2,1)}
+.tv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.tv svg{max-height:200px}
+.playgrid{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;align-items:start}
+.pstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.pstats .stat .v{font-size:19px}
+input[type=range]{width:100%;height:36px;accent-color:var(--accent)}
+.badge2{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:800;color:#fff}
 </style>
 </head>
 <body>
 <header>
   <div class="hrow"><h1>SkiSense</h1><span id="pill" class="pill">0/2 Sensoren</span></div>
-  <div class="seg"><button id="tabRec" class="on">Aufnahme</button><button id="tabDash">Dashboard</button></div>
+  <div class="seg"><button id="tabRec" class="on">Aufnahme</button><button id="tabPlay">Wiedergabe</button><button id="tabDash">Dashboard</button></div>
 </header>
 
 <main id="viewRec">
@@ -251,9 +263,10 @@ details>summary.muted{font-size:14px;padding:6px 0}
     <div class="muted" id="sumSub" style="margin-top:-4px"></div>
     <div class="score"><div id="sumRing"></div><div><div id="sumLevel"></div><div id="sumDelta"></div><div class="lines" id="sumLines"></div></div></div>
     <div class="kt" id="sumKey"></div>
+    <div id="sumCarve"></div>
     <div id="sumSkier"></div>
     <div class="trackwrap"><canvas id="trackCv" height="150"></canvas><button class="small" id="trackBtn">↻ Abspielen</button></div>
-    <div class="legend"><span style="--c:var(--l)" class="lgL">Linkskurve</span><span style="--c:var(--r)" class="lgR">Rechtskurve</span><span style="--c:var(--muted)">flach = Kantenwechsel</span><span>orange Zahl = schwache Kurve</span></div>
+    <div class="legend"><span style="--c:var(--l)" class="lgL">Linkskurve</span><span style="--c:var(--r)" class="lgR">Rechtskurve</span><span style="--c:var(--muted)">flach = Kantenwechsel</span><span style="--c:color-mix(in srgb,var(--warn) 40%,transparent)">Schleier = Drift</span></div>
     <div id="sumFocus"></div>
     <details id="sumDet" style="margin-top:12px"><summary class="muted">▸ Score-Aufschlüsselung, Kurvenverlauf &amp; alle Werte</summary>
       <div class="comp" id="sumComp" style="margin-top:10px"></div>
@@ -303,6 +316,24 @@ details>summary.muted{font-size:14px;padding:6px 0}
     <div class="set"><div>Demo-Modus<small>Simulierte Sensoren und GPS</small></div><input type="checkbox" id="setDemo"></div>
     <div class="set"><div>🏂 Snowboard-Modus<small>Ein Sensor am vorderen Boot · Frontside/Backside statt links/rechts · Snowboarder in der Darstellung</small></div><input type="checkbox" id="setBoard"></div>
     <div class="set"><div>Alle Daten löschen</div><button class="small danger" id="clearBtn">Löschen</button></div>
+  </section>
+</main>
+
+<!-- Wiedergabe -->
+<main id="viewPlay" class="hidden">
+  <section class="card">
+    <h2>Skitag-Wiedergabe</h2>
+    <div class="chips" id="playDays"><span class="muted">Noch keine Skitage mit Rohdaten.</span></div>
+    <div class="chips" id="playRuns" style="margin-top:8px"></div>
+  </section>
+  <section class="card">
+    <div class="playgrid"><div id="playSkier"></div><div id="playDrift"></div></div>
+    <div class="pstats" id="playStats"></div>
+    <div style="margin-top:10px"><canvas id="playTl" height="70"></canvas></div>
+    <input type="range" id="playSlider" min="0" max="1000" value="0" step="1" aria-label="Zeit im Skitag">
+    <div class="row"><button class="small primary" id="playBtn">▶ Abspielen</button><button class="small" id="playPrev">◀ Kurve</button><button class="small" id="playNext">Kurve ▶</button>
+      <select id="playSpeed" aria-label="Tempo"><option value="1">1×</option><option value="4" selected>4×</option><option value="10">10×</option></select></div>
+    <p class="q" id="playInfo" style="margin:8px 0 0">Zeitleiste: Abfahrten hintereinander, Liftfahrten ausgeblendet. Grüne Striche = Carve, orange = Drift.</p>
   </section>
 </main>
 
@@ -499,7 +530,8 @@ const simWorld = {
       const f = 0.42 + 0.07 * Math.sin(this.t * 0.11) + 0.03 * Math.sin(this.t * 0.7);
       this.phase += 2 * Math.PI * f * dt;
       const s = Math.sin(this.phase);
-      if (Math.sign(s) !== this.lastSign) { this.lastSign = Math.sign(s); this.amp = 0.82 + Math.random() * 0.3; }
+      if (Math.sign(s) !== this.lastSign) { this.lastSign = Math.sign(s); this.drift = Math.random() < 0.35; this.amp = (0.82 + Math.random() * 0.3) * (this.drift ? 0.7 : 1); }
+      this.tp = (this.phase % Math.PI) / Math.PI;
       const A = (40 + 7 * Math.sin(this.t * 0.05)) * (this.amp || 1), shaped = Math.sign(s) * Math.max(0, Math.abs(s) - 0.1) / 0.9;
       this.edge = A * shaped * (s > 0 ? 1.0 : 0.84);
     } else if (simPhase.phase === "lift") { this.edge = 4 * Math.sin(this.t * 1.7); this.phase = 0; }
@@ -522,9 +554,14 @@ class SimSensor {
     const e = wizard.side && wizard.side !== this.link.side ? 0 : simWorld.edge, outside = this.link.side === "L" ? e > 0 : e < 0;
     const roll = e * (outside ? 1.05 : 0.86) + (Math.random() - 0.5) * 2.2 + this.mount;
     const dps = (roll - this.prev) * settings.rate; this.prev = roll;
-    const ld = (1 / Math.cos(Math.min(Math.abs(e), 70) * RAD)) * (0.86 + Math.random() * 0.1), rr = roll * RAD;
+    const skid = simWorld.drift && simPhase.phase === "run", ld0 = (1 / Math.cos(Math.min(Math.abs(e), 70) * RAD)) * (skid ? 0.8 : 0.92);
+    const ld = ld0 * (0.95 + Math.random() * 0.1), rr = roll * RAD;
+    // Drehrate um die Lotachse: Bahnkrümmung (a_quer / v) plus Andrehen beim Driften
+    const v = simWorld.v || 12, wt = 9.81 * Math.sqrt(Math.max(0, ld0 * ld0 - 1)) / v * DEG;
+    const tp = simWorld.tp || 0, pivot = skid && tp < 0.6 ? 62 * Math.sin(tp / 0.6 * Math.PI) * (this.link.side === "L" ? 1 : 0.8) : 0;
+    const yaw = Math.sign(e) * (wt + pivot) + (Math.random() - 0.5) * 3;
     this.bat -= 0.0000004;
-    this.link.onBytes(buildFrame([ld * Math.sin(rr) * 0.3, (Math.random() - 0.5) * 0.2, ld * Math.cos(rr), dps, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 30, roll, 8 + (Math.random() - 0.5), (now / 100) % 360 - 180]));
+    this.link.onBytes(buildFrame([ld * Math.sin(rr) * 0.3, ld * Math.sin(rr), ld * Math.cos(rr), dps, (Math.random() - 0.5) * 2, yaw / Math.max(0.3, Math.cos(rr)), roll, (Math.random() - 0.5) * 0.6, (now / 100) % 360 - 180]));
   }
   onCommand(b) {
     if (b[2] === 0x27 && b[3] === 0x64) {
@@ -542,7 +579,7 @@ const simGps = {
   tick() {
     updateSimPhase();
     let sp = 0;
-    if (simPhase.phase === "run") { sp = 11 + Math.random() * 4; this.alt -= 2.6 + Math.random() * 0.8; this.hd += (Math.random() - 0.5) * 0.4; }
+    if (simPhase.phase === "run") { sp = 11 + Math.random() * 4; simWorld.v = sp; this.alt -= 2.6 + Math.random() * 0.8; this.hd += (Math.random() - 0.5) * 0.4; }
     else if (simPhase.phase === "lift") { sp = 5; this.alt += 2.3; this.hd = 3.9; }
     this.lat += Math.cos(this.hd) * sp / 111000; this.lon += Math.sin(this.hd) * sp / 75000;
     gps.onFix(Date.now(), { latitude: this.lat, longitude: this.lon, altitude: this.alt + (Math.random() - 0.5) * 3, speed: sp, accuracy: 5, altitudeAccuracy: 4, heading: this.hd * DEG });
@@ -787,13 +824,14 @@ function calibrate() {
 const quant = (a, q) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); const i = (s.length - 1) * q, lo = Math.floor(i); return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (i - lo); };
 const std = a => { if (a.length < 2) return null; const m = avg(a); return Math.sqrt(avg(a.map(x => (x - m) ** 2))); };
 const lin = (v, a, b) => v == null || isNaN(v) ? null : Math.round(Math.max(0, Math.min(100, (v - a) / (b - a) * 100)));
-const COMP = [["kante", "Kantwinkel"], ["sym", "Symmetrie"], ["timing", "Kantenaufbau"], ["wechsel", "Kantenwechsel"], ["konstanz", "Konstanz"], ["rhythmus", "Rhythmus"], ["druck", "Druck"]];
+const COMP = [["kante", "Kantwinkel"], ["sym", "Symmetrie"], ["timing", "Kantenaufbau"], ["wechsel", "Kantenwechsel"], ["konstanz", "Konstanz"], ["rhythmus", "Rhythmus"], ["druck", "Druck"], ["carving", "Carving"]];
 const radClass = r => r == null ? "Radius –" : r < 15 ? "Kurzschwung" : r < 28 ? "mittlerer Radius" : "langer Radius";
 function analyze(run, opt = {}) {
   const S = {};
   for (const k of ["L", "R"]) {
     const geo = run.geo ? run.geo[k] : links[k].geo;
-    S[k] = run.samples[k].map(s => [s[0], edgeAngle(geo, s), Math.hypot(s[1], s[2], s[3])]);
+    // [zeit, Kantwinkel, Beschleunigung |a| in g, Drehrate um die Lotachse in °/s]
+    S[k] = run.samples[k].map(s => { const d = downVec(s); return [s[0], edgeAngle(geo, s), Math.hypot(s[1], s[2], s[3]), Math.abs(s[4] * d[0] + s[5] * d[1] + s[6] * d[2])]; });
   }
   const t0 = run.start, t1 = run.end || Date.now(), step = 40, pts = [], p = { L: 0, R: 0 };
   for (let t = t0; t <= t1; t += step) {
@@ -805,13 +843,14 @@ function analyze(run, opt = {}) {
     }
     if (!v.L && !v.R) { pts.push(null); continue; }
     const l = v.L ? v.L[1] : null, r = v.R ? v.R[1] : null;
-    pts.push({ t: (t - t0) / 1000, e: l != null && r != null ? (l + r) / 2 : (l != null ? l : r), l, r, g: Math.max(v.L ? v.L[2] : 0, v.R ? v.R[2] : 0) });
+    pts.push({ t: (t - t0) / 1000, e: l != null && r != null ? (l + r) / 2 : (l != null ? l : r), l, r, g: Math.max(v.L ? v.L[2] : 0, v.R ? v.R[2] : 0),
+      wl: v.L ? v.L[3] : null, wr: v.R ? v.R[3] : null, gl: v.L ? v.L[2] : null, gr: v.R ? v.R[2] : null });
   }
   const W = 3;
   const sm = pts.map((q, i) => {
-    if (!q) return null; let s = 0, n = 0;
-    for (let j = i - W; j <= i + W; j++) { const z = pts[j]; if (z) { s += z.e; n++; } }
-    return Object.assign({}, q, { s: s / n });
+    if (!q) return null; let s = 0, n = 0; const acc = { wl: [0, 0], wr: [0, 0], gl: [0, 0], gr: [0, 0] };
+    for (let j = i - W; j <= i + W; j++) { const z = pts[j]; if (!z) continue; s += z.e; n++; for (const k in acc) if (z[k] != null) { acc[k][0] += z[k]; acc[k][1]++; } }
+    const o = Object.assign({}, q, { s: s / n }); for (const k in acc) o[k] = acc[k][1] ? acc[k][0] / acc[k][1] : null; return o;
   });
   const thr = settings.thr, raw = []; let cur = null;
   for (let i = 0; i < sm.length; i++) {
@@ -834,7 +873,7 @@ function analyze(run, opt = {}) {
   for (const x of T) {
     let a = x.i0; while (a > 0 && sm[a - 1] && Math.sign(sm[a - 1].s) === x.dir) a--;
     let b = x.i1; while (b < sm.length - 1 && sm[b + 1] && Math.sign(sm[b + 1].s) === x.dir) b++;
-    x.tz0 = sm[a].t; x.D = sm[b].t - x.tz0;
+    x.tz0 = sm[a].t; x.D = sm[b].t - x.tz0; x.ia = a; x.ib = b;
     let k = a; while (k < x.pi && Math.abs(sm[k].s) < 0.7 * x.peak) k++;
     x.t70 = x.D > 0 ? (sm[k].t - x.tz0) / x.D : null;
     let gs = 0, gn = 0; for (let j = Math.max(a, x.pi - 5); j <= Math.min(b, x.pi + 5); j++) if (sm[j]) { gs += sm[j].g; gn++; }
@@ -850,6 +889,41 @@ function analyze(run, opt = {}) {
   }
   // nur echte Fahrschwünge: kein Stehen, Schieben oder Zucken
   T = T.filter(x => x.D >= 0.35 && x.D <= 6 && (x.spd == null || x.spd >= 8));
+  // Tempo je Messpunkt (GPS)
+  { let gi = 0; for (const q of sm) { if (!q) continue; const ta = t0 + q.t * 1000; while (gi + 1 < g.length && g[gi + 1][0] <= ta) gi++; const f = g[gi]; q.v = f && Math.abs(f[0] - ta) < 4000 && f[4] != null ? f[4] : null; } }
+  // Kante je Ski (Talski/Bergski) und Driftwinkel je Ski:
+  // Der Ski dreht sich um die Lotachse (Gyro). Beim Carven entspricht das genau der Bahnkrümmung (a_quer / v).
+  // Dreht der Ski schneller als die Bahn, stellt er sich quer – der aufsummierte Überschuss ist der Driftwinkel.
+  for (const x of T) {
+    let pL = null, pR = null, cl = 0, cr = 0, dl = 0, dr = 0, okL = false, okR = false;
+    for (let j = x.ia; j <= x.ib; j++) {
+      const q = sm[j]; if (!q) continue;
+      if (q.l != null) pL = Math.max(pL ?? 0, Math.abs(q.l));
+      if (q.r != null) pR = Math.max(pR ?? 0, Math.abs(q.r));
+      if (q.v != null && q.v >= 3) {
+        if (q.wl != null && q.gl != null) { const wt = 9.81 * Math.sqrt(Math.max(0, q.gl * q.gl - 1)) / q.v * DEG; cl = Math.max(0, cl + (q.wl - wt) * 0.04); dl = Math.max(dl, cl); okL = true; }
+        if (q.wr != null && q.gr != null) { const wt = 9.81 * Math.sqrt(Math.max(0, q.gr * q.gr - 1)) / q.v * DEG; cr = Math.max(0, cr + (q.wr - wt) * 0.04); dr = Math.max(dr, cr); okR = true; }
+      }
+      q.dL = okL ? Math.min(cl, 60) : null; q.dR = okR ? Math.min(cr, 60) : null; q.ti = x;
+    }
+    x.pL = pL; x.pR = pR; x.dL = okL ? Math.min(dl, 60) : null; x.dR = okR ? Math.min(dr, 60) : null;
+    x.out = x.dir > 0 ? (pL ?? pR) : (pR ?? pL); x.inn = x.dir > 0 ? pR : pL; if (pL == null || pR == null) x.inn = null;
+    const dm = Math.max(x.dL ?? -1, x.dR ?? -1);
+    x.drift = dm >= 0 ? dm : null;
+    x.carve = x.drift != null ? x.drift <= 8 : (x.peak >= 22 && (x.load == null || x.load >= 0.85));
+    // Endet ein Drift im Stillstand (Abschwingen/Bremsen), zählt er nicht als gedriftete Kurve
+    if (!x.carve) {
+      let stop = false, still = 0, hasV = false;
+      for (let j = x.ib; j < Math.min(sm.length, x.ib + 100); j++) { // bis 4 s nach Kurvenende
+        const q = sm[j]; if (!q) continue;
+        if (q.v != null) { hasV = true; if (q.v < 1.5) { stop = true; break; } }
+        const gm = q.gl ?? q.gr, w = Math.max(q.wl ?? 0, q.wr ?? 0);
+        if (gm != null && Math.abs(gm - 1) < 0.06 && w < 6 && Math.abs(q.s) < 12) { if (++still >= 30) { stop = !hasV || stop; if (!hasV) break; } } else still = 0;
+      }
+      if (!stop && x === T[T.length - 1] && sm.length - x.ib < 25) stop = true; // Aufnahme endet direkt danach
+      if (stop) { x.stop = true; x.carve = null; }
+    }
+  }
   const L = T.filter(x => x.dir < 0), R = T.filter(x => x.dir > 0);
   const iv = []; for (let i = 1; i < T.length; i++) { const d = T[i].start - T[i - 1].start; if (d < 6) iv.push(d); }
   const mi = avg(iv), cv = iv.length > 2 ? std(iv) / mi : null;
@@ -860,17 +934,27 @@ function analyze(run, opt = {}) {
   const p75 = quant(peaks, 0.75), streu = peaks.length > 2 ? std(peaks) / avg(peaks) : null;
   const flat = flats.length ? quant(flats, 0.5) : null, t70 = t70s.length ? avg(t70s) : null, load = loads.length ? avg(loads) : null;
   const symD = L.length >= 2 && R.length >= 2 ? Math.abs(avgL - avgR) / Math.max(avgL, avgR) : null;
+  const nCarve = T.filter(x => x.carve === true).length, nDrift = T.filter(x => x.carve === false).length, nStop = T.filter(x => x.stop).length;
+  const carvePct = nCarve + nDrift ? nCarve / (nCarve + nDrift) : null;
+  const drifts = T.filter(x => x.carve === false && x.drift != null).map(x => x.drift);
+  const mean = (arr, f) => { const v = arr.map(f).filter(z => z != null); return v.length ? avg(v) : null; };
+  const talR = mean(R, x => x.out), bergR = mean(R, x => x.inn), talL = mean(L, x => x.out), bergL = mean(L, x => x.inn);
   const sc = { kante: lin(p75, 20, 60), sym: lin(symD, 0.25, 0.02), timing: lin(t70, 0.55, 0.25), wechsel: lin(flat, 0.6, 0.08),
-    konstanz: lin(streu, 0.35, 0.08), rhythmus: lin(cv, 0.45, 0.1), druck: lin(load, 0.6, 0.95) };
+    konstanz: lin(streu, 0.35, 0.08), rhythmus: lin(cv, 0.45, 0.1), druck: lin(load, 0.6, 0.95), carving: T.length >= 4 ? lin(carvePct, 0.3, 0.9) : null };
   const scv = Object.values(sc).filter(v => v != null);
   return Object.assign({
     pts: sm, turns: T, n: T.length, nL: L.length, nR: R.length, avgL, avgR, max: T.length ? Math.max(...peaks) : 0,
     rhythm: mi || null, cv, par: par.length ? avg(par) : null, gmax: T.length ? Math.max(...T.map(x => x.g)) : 0, dur: (t1 - t0) / 1000,
     p75, streu, flat, t70, load, rad: rads.length ? quant(rads, 0.5) : null, symD, sc,
+    nCarve, nDrift, nStop, carvePct, driftAvg: drifts.length ? avg(drifts) : null, talR, bergR, talL, bergL,
     score: T.length >= 6 && scv.length >= 4 ? Math.round(avg(scv)) : null, cover: pts.length ? pts.filter(q => q).length / pts.length : 0, sport: run.sport || sportNow()
   }, gpsRun(g, t0, t1));
 }
 const DRILLS = {
+  carving: m => ({ titel: "Carven statt Driften", befund: `${m.nDrift} von ${m.n} Kurven gedriftet${m.driftAvg != null ? ` (Ø Driftwinkel ${fmt(m.driftAvg, 0)}°)` : ""}.`,
+    warum: "Driften bremst und kostet Kontrolle. Beim Carven läuft der Ski auf der Kante durch die Kurve, ohne quer zu rutschen.",
+    uebung: "Ski nicht andrehen, sondern nur kippen: erst „Railroad Tracks“, dann Kurven nur durch Kantenwechsel einleiten. Tempo anfangs etwas raus, den Radius vom Ski vorgeben lassen.",
+    ziel: "Carve-Anteil ≥ 80 %" }),
   kante: m => ({ titel: "Mehr Kante aufbauen", befund: `Deine stärksten Kurven (P75) liegen bei ${fmt(m.p75, 0)}° Schaftwinkel.`,
     warum: "Mehr Kantwinkel heißt mehr Griff und engere, schnellere Radien – die Basis für Carving in jedem Gelände.",
     uebung: "„Railroad Tracks“ auf flacher, breiter Piste: nur kippen, nicht drehen – zwei saubere Linien im Schnee. Dann Hüfte nach innen, Oberkörper aufrecht (Angulation).",
@@ -902,6 +986,10 @@ const DRILLS = {
     ziel: "Druck-Index ≥ 90 %" })
 };
 const DRILLS_BOARD = {
+  carving: m => ({ titel: "Carven statt Rutschen", befund: `${m.nDrift} von ${m.n} Turns gerutscht${m.driftAvg != null ? ` (Ø Driftwinkel ${fmt(m.driftAvg, 0)}°)` : ""}.`,
+    warum: "Rutschende Turns bremsen und machen das Board unruhig. Beim Carven läuft das Board auf der Kante durch – ein schmaler Strich im Schnee.",
+    uebung: "Board nicht mit dem Oberkörper andrehen: Kante über Knie und Sprunggelenke aufstellen, Schultern ruhig, den Radius vom Board vorgeben lassen.",
+    ziel: "Carve-Anteil ≥ 80 %" }),
   kante: m => ({ titel: "Mehr Kante aufbauen", befund: `Deine stärksten Turns (P75) liegen bei ${fmt(m.p75, 0)}° Kantwinkel.`,
     warum: "Mehr Kante heißt sauberer Carve statt Rutschen – das Board hält und beschleunigt aus dem Turn.",
     uebung: "Carving-Linien auf flacher, breiter Piste: Board früh auf die Kante, Knie und Sprunggelenke tief beugen, Hüfte über die Kante schieben – nur ein schmaler Strich im Schnee.",
@@ -1092,11 +1180,14 @@ function buildMeta(run, m, nr) {
   return { id: run.id, nr, sport: run.sport || sportNow(), start: run.start, end: run.end || Date.now(), n: m.n, nL: m.nL, nR: m.nR, avgL: m.avgL, avgR: m.avgR, max: m.max,
     rhythm: m.rhythm, cv: m.cv, par: m.par, gmax: m.gmax, dur: m.dur, dist: m.dist, vmax: m.vmax, vavg: m.vavg, hm: m.hm,
     altTop: m.altTop, altBottom: m.altBottom, slope: m.slope,
+    nCarve: m.nCarve, nDrift: m.nDrift, nStop: m.nStop, carvePct: r1(m.carvePct), driftAvg: m.driftAvg == null ? null : +m.driftAvg.toFixed(1),
+    talR: m.talR, bergR: m.bergR, talL: m.talL, bergL: m.bergL,
     p75: m.p75, streu: r1(m.streu), flat: r1(m.flat), t70: r1(m.t70), load: r1(m.load), rad: m.rad, symD: r1(m.symD), sc: m.sc, score: m.score, cover: r1(m.cover),
     coach: c, tips: [c.befund], rows: run.samples.L.length + run.samples.R.length,
     turns: m.turns.map(x => [+x.peakT.toFixed(2), x.dir, +x.peak.toFixed(1), x.l == null ? null : +x.l.toFixed(1), x.r == null ? null : +x.r.toFixed(1),
       +x.g.toFixed(2), +x.D.toFixed(2), x.spd == null ? null : +x.spd.toFixed(1), x.alt == null ? null : Math.round(x.alt),
-      x.t70 == null ? null : +x.t70.toFixed(2), x.flat == null ? null : +x.flat.toFixed(2), x.load == null ? null : +x.load.toFixed(2), x.rad == null ? null : +x.rad.toFixed(1)]) };
+      x.t70 == null ? null : +x.t70.toFixed(2), x.flat == null ? null : +x.flat.toFixed(2), x.load == null ? null : +x.load.toFixed(2), x.rad == null ? null : +x.rad.toFixed(1),
+      x.pL == null ? null : +x.pL.toFixed(1), x.pR == null ? null : +x.pR.toFixed(1), x.dL == null ? null : +x.dL.toFixed(1), x.dR == null ? null : +x.dR.toFixed(1), x.stop ? 2 : x.carve ? 1 : 0]) };
 }
 
 /* ---------- Export ---------- */
@@ -1113,7 +1204,8 @@ function runCSV(run) {
 }
 const daySport = R => R.length && R.filter(r => r.sport === "board").length > R.length / 2 ? "board" : "ski";
 const turnObj = (nr, t) => ({ run: nr, t: t[0], dir: t[1], peak: t[2], l: t[3], r: t[4], g: t[5], dur: t[6], spd: t[7], alt: t[8],
-  t70: t[9] ?? null, flat: t[10] ?? null, load: t[11] ?? null, rad: t[12] ?? null });
+  t70: t[9] ?? null, flat: t[10] ?? null, load: t[11] ?? null, rad: t[12] ?? null,
+  pL: t[13] ?? null, pR: t[14] ?? null, dL: t[15] ?? null, dR: t[16] ?? null, carve: t[17] == null || t[17] === 2 ? null : !!t[17], stop: t[17] === 2 });
 // Tagesmodell aus dem iPhone-Speicher (synchron, damit iOS das Teilen erlaubt)
 function localDay(k, track) {
   const R = runs.filter(r => dstr(r.start) === k);
@@ -1125,20 +1217,22 @@ function localDay(k, track) {
   for (const r of R) for (const t of (r.turns || [])) turns.push(turnObj(r.nr, t));
   return { key: k, src: "iPhone", runs: R, turns, gps: track || [], sport: daySport(R) };
 }
-const SC_COLS = [["kante", "s_kante"], ["sym", "s_symmetrie"], ["timing", "s_aufbau"], ["wechsel", "s_wechsel"], ["konstanz", "s_konstanz"], ["rhythmus", "s_rhythmus"], ["druck", "s_druck"]];
+const SC_COLS = [["kante", "s_kante"], ["sym", "s_symmetrie"], ["timing", "s_aufbau"], ["wechsel", "s_wechsel"], ["konstanz", "s_konstanz"], ["rhythmus", "s_rhythmus"], ["druck", "s_druck"], ["carving", "s_carving"]];
 function dayCSV(d) {
   const f = (v, n = 1) => v == null || isNaN(v) ? "" : Number(v).toFixed(n);
   const out = [`# SkiSense Tagesexport,version=5,datum=${d.key},sport=${d.sport || "ski"}`, "# ABFAHRTEN",
     "nr,start,ende,dauer_s,kurven,linkskurven,rechtskurven,kw_links,kw_rechts,kw_max,rhythmus_s,gleichmaessigkeit_pct,ski_diff,max_g,strecke_m,hm_ab,hoehe_start_m,hoehe_ende_m,vmax_kmh,vavg_kmh,gefaelle_pct,"
-    + "score," + SC_COLS.map(c => c[1]).join(",") + ",kw_p75,streuung_pct,wechsel_s,aufbau_pct,druck_pct,radius_m,symmetrie_diff_pct,datenqualitaet_pct,fokus,sport"];
+    + "score," + SC_COLS.map(c => c[1]).join(",") + ",kw_p75,streuung_pct,wechsel_s,aufbau_pct,druck_pct,radius_m,symmetrie_diff_pct,datenqualitaet_pct,fokus,sport,carve_n,drift_n,stopp_n,carve_pct,drift_avg_deg,talski_rechtskurve,bergski_rechtskurve,talski_linkskurve,bergski_linkskurve"];
   for (const r of d.runs) out.push([r.nr, new Date(r.start).toISOString(), new Date(r.end).toISOString(), f(r.dur, 0), r.n, r.nL, r.nR, f(r.avgL), f(r.avgR), f(r.max),
     f(r.rhythm, 2), r.cv == null ? "" : f(Math.max(0, 1 - r.cv) * 100, 0), f(r.par), f(r.gmax, 2), f(r.dist, 0), f(r.hm, 0), f(r.altTop, 0), f(r.altBottom, 0), f(r.vmax), f(r.vavg), f(r.slope, 0),
     f(r.score, 0), ...SC_COLS.map(c => f(r.sc ? r.sc[c[0]] : null, 0)), f(r.p75), f(r.streu == null ? null : r.streu * 100, 0), f(r.flat, 2),
     f(r.t70 == null ? null : r.t70 * 100, 0), f(r.load == null ? null : r.load * 100, 0), f(r.rad, 0), f(r.symD == null ? null : r.symD * 100, 0),
-    f(r.cover == null ? null : r.cover * 100, 0), r.coach && r.coach.key ? r.coach.key : "", r.sport || "ski"].join(","));
-  out.push("# KURVEN", "abfahrt,zeit_s,richtung,kantwinkel,kw_l,kw_r,max_g,dauer_s,tempo_kmh,hoehe_m,aufbau_pct,wechsel_s,druck_pct,radius_m");
+    f(r.cover == null ? null : r.cover * 100, 0), r.coach && r.coach.key ? r.coach.key : "", r.sport || "ski",
+    r.nCarve ?? "", r.nDrift ?? "", r.nStop ?? "", f(r.carvePct == null ? null : r.carvePct * 100, 0), f(r.driftAvg), f(r.talR), f(r.bergR), f(r.talL), f(r.bergL)].join(","));
+  out.push("# KURVEN", "abfahrt,zeit_s,richtung,kantwinkel,kw_l,kw_r,max_g,dauer_s,tempo_kmh,hoehe_m,aufbau_pct,wechsel_s,druck_pct,radius_m,kante_ski_l,kante_ski_r,drift_ski_l,drift_ski_r,typ");
   for (const t of d.turns) out.push([t.run, f(t.t, 2), t.dir > 0 ? "R" : "L", f(t.peak), f(t.l), f(t.r), f(t.g, 2), f(t.dur, 2), f(t.spd), f(t.alt, 0),
-    f(t.t70 == null ? null : t.t70 * 100, 0), f(t.flat, 2), f(t.load == null ? null : t.load * 100, 0), f(t.rad, 0)].join(","));
+    f(t.t70 == null ? null : t.t70 * 100, 0), f(t.flat, 2), f(t.load == null ? null : t.load * 100, 0), f(t.rad, 0),
+    f(t.pL), f(t.pR), f(t.dL), f(t.dR), t.stop ? "stopp" : t.carve == null ? "" : t.carve ? "carve" : "drift"].join(","));
   out.push("# GPS", "zeit,lat,lon,hoehe_m,tempo_kmh,genauigkeit_m,phase");
   let last = 0;
   for (const g of d.gps) {
@@ -1284,7 +1378,7 @@ function countUp(el, to, dec = 0, dur = 1000) {
   requestAnimationFrame(f);
 }
 function growBars(root) {
-  const els = [...root.querySelectorAll(".track i, .duel i, .rank i")];
+  const els = [...root.querySelectorAll(".track i, .duel i, .rank i, .cbar i")];
   for (const el of els) { el.dataset.w = el.style.width; el.style.transition = "none"; el.style.width = "0"; }
   void root.offsetWidth;
   requestAnimationFrame(() => { for (const el of els) { el.style.transition = ""; el.style.width = el.dataset.w; } });
@@ -1329,7 +1423,7 @@ function setRing(id, v) {
 const trackPlayer = {
   raf: null, seq: [], pts: [], c: null,
   build(turns) {
-    this.seq = turns.map(t => Array.isArray(t) ? { dir: t[1], peak: t[2], D: t[6], flat: t[10] } : t);
+    this.seq = turns.map(t => Array.isArray(t) ? { dir: t[1], peak: t[2], D: t[6], flat: t[10], carve: t[17] == null || t[17] === 2 ? null : !!t[17], stop: t[17] === 2 } : t);
     const pts = []; let x = 12;
     pts.push({ x, y: 0, c: "flat", i: 0 });
     this.seq.forEach((t, i) => {
@@ -1357,6 +1451,11 @@ const trackPlayer = {
     ctx.strokeStyle = css("--line"); ctx.setLineDash([2, 6]); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(w, mid); ctx.stroke(); ctx.setLineDash([]);
     const col = { flat: css("--muted"), l: css("--l"), r: css("--r") };
+    // gedriftete Kurven: breiter Schleier (Ski rutscht quer)
+    ctx.lineCap = "round"; ctx.strokeStyle = css("--warn"); ctx.globalAlpha = 0.22; ctx.lineWidth = 16;
+    for (let i = 1; i <= idx; i++) { const a = pts[i - 1], b = pts[i]; if (b.c === "flat" || this.seq[b.i].carve !== false) continue; if (X(b.x) < -10 || X(a.x) > w + 10) continue;
+      ctx.beginPath(); ctx.moveTo(X(a.x), Y(a.y)); ctx.lineTo(X(b.x), Y(b.y)); ctx.stroke(); }
+    ctx.globalAlpha = 1;
     for (const off of [-3, 3]) {
       ctx.lineWidth = 2.4; ctx.lineCap = "round";
       for (let i = 1; i <= idx; i++) {
@@ -1375,7 +1474,7 @@ const trackPlayer = {
     }
     const t = this.seq[Math.min(head.i, this.seq.length - 1)];
     ctx.fillStyle = css("--text"); ctx.font = "700 13px -apple-system,system-ui";
-    ctx.fillText(fit ? `${this.seq.length} Kurven` : `${this.sport === "board" ? "Turn" : "Kurve"} ${head.i + 1}/${this.seq.length} · ${sideName(t.dir, this.sport)} ${Math.round(t.peak)}°`, 10, 18);
+    ctx.fillText(fit ? `${this.seq.length} Kurven` : `${this.sport === "board" ? "Turn" : "Kurve"} ${head.i + 1}/${this.seq.length} · ${sideName(t.dir, this.sport)} ${Math.round(t.peak)}°${t.stop ? " · Stopp" : t.carve == null ? "" : t.carve ? " · Carve" : " · Drift"}`, 10, 18);
   }
 };
 
@@ -1468,7 +1567,7 @@ function globalStats(list) {
     for (let i = 1; i < R.length; i++) { const p = R[i - 1], c = R[i], key = p.coach && p.coach.key; if (key && p.sc && c.sc && p.sc[key] != null && c.sc[key] != null && c.sc[key] - p.sc[key] >= 10) focusHit++; }
   }
   return { runs: list.length, turns: list.reduce((s, r) => s + (r.n || 0), 0), days: Object.keys(by).length,
-    bestScore: best(r => r.score), bestP75: best(r => r.p75), bestSym: best(r => r.symD == null ? null : 100 - r.symD * 100), bestV: best(r => r.vmax),
+    bestScore: best(r => r.score), bestCarve: best(r => r.carvePct == null || (r.n || 0) < 6 ? null : r.carvePct * 100), bestP75: best(r => r.p75), bestSym: best(r => r.symD == null ? null : 100 - r.symD * 100), bestV: best(r => r.vmax),
     bestDayHm, bestDayScore, bestStreak, focusHit };
 }
 function streakNow(meta) {
@@ -1482,10 +1581,11 @@ const BADGES = [
   ["s70", "⭐", "Abfahrt-Score 70+", s => (s.bestScore || {}).v >= 70], ["s80", "🌟", "Abfahrt-Score 80+", s => (s.bestScore || {}).v >= 80], ["s90", "💎", "Abfahrt-Score 90+", s => (s.bestScore || {}).v >= 90],
   ["k45", "📐", "Kante P75 45°", s => (s.bestP75 || {}).v >= 45], ["k55", "🔥", "Kante P75 55°", s => (s.bestP75 || {}).v >= 55],
   ["sym95", "⚖️", "Symmetrie 95 %", s => (s.bestSym || {}).v >= 95], ["v60", "💨", "60 km/h", s => (s.bestV || {}).v >= 60], ["v80", "🚀", "80 km/h", s => (s.bestV || {}).v >= 80],
+  ["carve80", "🪒", "80 % Carve in einer Abfahrt", s => (s.bestCarve || {}).v >= 80], ["carve95", "🏁", "95 % Carve in einer Abfahrt", s => (s.bestCarve || {}).v >= 95],
   ["streak3", "📈", "3× in Folge besser", s => s.bestStreak >= 3], ["focus", "🎯", "Fokus umgesetzt", s => s.focusHit >= 1]
 ];
 const RECS = [["bestScore", "Bester Abfahrt-Score", 0, ""], ["bestDayScore", "Bester Tages-Score", 0, ""], ["bestP75", "Kante P75", 0, "°"], ["bestSym", "Symmetrie", 0, " %"],
-  ["bestV", "Höchsttempo", 0, " km/h"], ["bestDayHm", "Höhenmeter an einem Tag", 0, " Hm"]];
+  ["bestCarve", "Carve-Anteil", 0, " %"], ["bestV", "Höchsttempo", 0, " km/h"], ["bestDayHm", "Höhenmeter an einem Tag", 0, " Hm"]];
 let unlocked = load("skisense.badges", {});
 function celebrate(before, after, meta) {
   const msgs = []; meta.records = [];
@@ -1502,12 +1602,12 @@ function skierBody(p, ghost, press, jacketC) {
   const L = (x1, y1, x2, y2, w, c) => ghost
     ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ok)" stroke-width="2" stroke-dasharray="5 4"/>`
     : `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
-  const pants = "#2b2f36", jacket = jacketC || "var(--accent)", ski = "var(--r)";
+  const pants = "#2b2f36", jacket = jacketC || "var(--accent)";
+  // Unterschenkel + Schuh + Ski je Seite als eigene Gruppe: kippt mit dem eigenen Kantwinkel ums Knie
   return `<g id="${p}low">
-    <rect x="-32" y="-5" width="26" height="5" rx="2" ${F(ski)}/>
-    <g ${press ? 'class="lift"' : ""}><rect x="6" y="-5" width="26" height="5" rx="2" ${F(ski)}/></g>
-    <rect x="-28" y="-22" width="18" height="17" rx="4" ${F(pants)}/><rect x="10" y="-22" width="18" height="17" rx="4" ${F(pants)}/>
-    ${L(-19, -20, -16, -56, 12, pants)}${L(19, -20, 16, -56, 12, pants)}${L(-16, -56, -11, -96, 14, pants)}${L(16, -56, 11, -96, 14, pants)}
+    <g id="${p}ll">${L(-19, -20, -16, -56, 12, pants)}<rect x="-28" y="-22" width="18" height="17" rx="4" ${F(pants)}/><rect id="${p}skl" x="-32" y="-5" width="26" height="5" rx="2" ${F("var(--r)")}/></g>
+    <g id="${p}lr">${L(19, -20, 16, -56, 12, pants)}<rect x="10" y="-22" width="18" height="17" rx="4" ${F(pants)}/><g ${press ? 'class="lift"' : ""}><rect id="${p}skr" x="6" y="-5" width="26" height="5" rx="2" ${F("var(--r)")}/></g></g>
+    ${L(-16, -56, -11, -96, 14, pants)}${L(16, -56, 11, -96, 14, pants)}
     <rect x="-18" y="-106" width="36" height="16" rx="7" ${F(pants)}/>
     ${press && !ghost ? `<g class="press" style="fill:var(--warn)"><rect x="-23" y="-90" width="10" height="34" rx="3"/><polygon points="-30,-58 -6,-58 -18,-40"/></g>` : ""}
     <g id="${p}up">
@@ -1539,61 +1639,79 @@ function boardBody(p, ghost, press, jacketC) {
     </g></g>`;
 }
 function skierSVG(o) {
-  const id = "sk" + Math.random().toString(36).slice(2, 8);
-  const slope = 0, body = o.board ? boardBody : skierBody; // Hang bewusst flach: reine Rückansicht
-  return `<svg class="viz skier" id="${id}" viewBox="0 0 320 240" data-skier='${JSON.stringify(Object.assign({}, o, { slope, id }))}' role="img" aria-label="Skifahrer im Hang mit Kantwinkel">
-    <polygon points="0,150 60,70 105,118 165,40 230,112 270,80 320,130 320,240 0,240" fill="var(--chip)" opacity=".7"/>
+  const id = "sk" + Math.random().toString(36).slice(2, 8), body = o.board ? boardBody : skierBody;
+  const two = !o.board;
+  return `<svg class="viz skier" id="${id}" viewBox="0 0 320 250" data-skier='${JSON.stringify(Object.assign({}, o, { id }))}' role="img" aria-label="Skifahrer von hinten mit Kantwinkel beider Ski">
+    <polygon points="0,150 60,70 105,118 165,40 230,112 270,80 320,130 320,250 0,250" fill="var(--chip)" opacity=".7"/>
     <polygon points="165,40 150,60 172,58 182,66" fill="var(--card)" opacity=".8"/>
-    <g transform="translate(160,206) rotate(${slope})">
-      <rect x="-520" y="0" width="1040" height="420" fill="var(--snow)"/>
-      <line x1="-520" y1="0" x2="520" y2="0" stroke="var(--line)" stroke-width="2"/>
-      <g transform="scale(.82)">
-        <g id="${id}spray"></g>
-        ${o.goal != null ? `<g id="${id}g" opacity=".85">${body(id + "g", true)}</g>` : ""}
-        ${body(id, false, o.press, o.color)}
-        <path id="${id}arc" fill="none" stroke="var(--text)" stroke-width="2.5"/>
-        <text id="${id}at" style="font:800 17px -apple-system,system-ui;fill:var(--text)" text-anchor="middle"></text>
-      </g>
+    <rect x="0" y="206" width="320" height="44" fill="var(--snow)"/>
+    <line x1="0" y1="206" x2="320" y2="206" stroke="var(--line)" stroke-width="2"/>
+    <g transform="translate(160,206) scale(.82)">
+      <g id="${id}spray"></g>
+      ${o.goal != null ? `<g opacity=".85">${body(id + "g", true)}</g>` : ""}
+      ${body(id, false, o.press, o.color)}
+      ${two ? "" : `<path id="${id}arc" fill="none" stroke="var(--text)" stroke-width="2.5"/><text id="${id}at" style="font:800 17px -apple-system,system-ui;fill:var(--text)" text-anchor="middle"></text>`}
     </g>
+    ${two ? `<text id="${id}tl" y="232" text-anchor="middle" style="font:800 15px -apple-system,system-ui"></text><text id="${id}tr" y="232" text-anchor="middle" style="font:800 15px -apple-system,system-ui"></text>
+      <text id="${id}nl" y="246" text-anchor="middle" style="font:600 10px -apple-system,system-ui;fill:var(--muted)"></text><text id="${id}nr" y="246" text-anchor="middle" style="font:600 10px -apple-system,system-ui;fill:var(--muted)"></text>` : ""}
     <text x="12" y="22" style="font:700 14px -apple-system,system-ui;fill:var(--text)" id="${id}t1">${o.label || ""}</text>
     ${o.goal != null ? `<text x="12" y="42" style="font:700 13px -apple-system,system-ui;fill:var(--ok)">${o.goalLabel || `Ziel ${Math.round(o.goal)}°`}</text>` : ""}
-    <text x="308" y="232" text-anchor="end" style="font:600 11px -apple-system,system-ui;fill:var(--muted)">${o.board ? "Blick entlang des Boards · Zehenkante rechts" : "Ansicht von hinten"}</text>
+    ${o.board ? `<text x="308" y="${o.goal != null ? 60 : 42}" text-anchor="end" style="font:600 11px -apple-system,system-ui;fill:var(--muted)">Blick entlang des Boards</text>` : ""}
   </svg>`;
 }
 const skiers = new Set();
+function liveEdgesLR() {
+  const a = k => links[k].fresh ? angleOf(k, links[k].latest) : null, l = a("L"), r = a("R");
+  if (l == null && r == null) return null;
+  return [l ?? r, r ?? l];
+}
 function initSkiers(root) {
   for (const svg of root.querySelectorAll("svg.skier:not([data-on])")) {
-    svg.dataset.on = "1"; const o = JSON.parse(svg.dataset.skier);
-    o.get = o.mode === "live" ? liveEdge : null;
-    const sk = { svg, o, t0: performance.now(), cur: 0, parts: [], last: 0,
-      low: svg.querySelector(`#${o.id}low`), up: svg.querySelector(`#${o.id}up`), glow: svg.querySelector(`#${o.id}glow`), gup: svg.querySelector(`#${o.id}gup`),
-      arc: svg.querySelector(`#${o.id}arc`), at: svg.querySelector(`#${o.id}at`), spray: svg.querySelector(`#${o.id}spray`), t1: svg.querySelector(`#${o.id}t1`) };
-    skiers.add(sk);
+    svg.dataset.on = "1"; const o = JSON.parse(svg.dataset.skier), q = s => svg.querySelector(`#${o.id}${s}`);
+    const sk = { svg, o, t0: performance.now(), cur: [0, 0], parts: [], last: 0, ext: null,
+      low: q("low"), up: q("up"), ll: q("ll"), lr: q("lr"), glow: q("glow"), gup: q("gup"), gll: q("gll"), glr: q("glr"),
+      arc: q("arc"), at: q("at"), tl: q("tl"), tr: q("tr"), nl: q("nl"), nr: q("nr"), spray: q("spray"), t1: q("t1") };
+    svg.__sk = sk; skiers.add(sk);
   }
   if (!skierLoop.on) { skierLoop.on = true; requestAnimationFrame(skierLoop); }
 }
-function poseSkier(sk, phi, now) {
-  const o = sk.o, hw = o.board ? 40 : 32, px = phi >= 0 ? hw : -hw, s = phi >= 0 ? 1 : -1, a = Math.abs(phi), ang = o.board ? 0.35 : 0.55;
+const rotP = (p, deg, c) => { const a = deg * RAD, x = p[0] - c[0], y = p[1] - c[1]; return [c[0] + x * Math.cos(a) - y * Math.sin(a), c[1] + x * Math.sin(a) + y * Math.cos(a)]; };
+function poseSkier(sk, phL, phR, now) {
+  const o = sk.o, phi = (phL + phR) / 2, hw = o.board ? 40 : 32, px = phi >= 0 ? hw : -hw, s = phi >= 0 ? 1 : -1, a = Math.abs(phi), ang = o.board ? 0.35 : 0.55;
   sk.low.setAttribute("transform", `rotate(${phi.toFixed(2)} ${px} 0)`);
   sk.up.setAttribute("transform", `rotate(${(-phi * ang).toFixed(2)} 0 -96)`); // Angulation: Oberkörper aufrechter
+  const dl = phL - phi, dr = phR - phi;
+  if (sk.ll) { sk.ll.setAttribute("transform", `rotate(${dl.toFixed(2)} -16 -56)`); sk.lr.setAttribute("transform", `rotate(${dr.toFixed(2)} 16 -56)`); }
   if (sk.glow && o.goal != null) {
     const gp = s * o.goal, gpx = gp >= 0 ? hw : -hw;
     sk.glow.setAttribute("transform", `rotate(${gp.toFixed(2)} ${gpx} 0)`); sk.gup.setAttribute("transform", `rotate(${(-gp * ang).toFixed(2)} 0 -96)`);
   }
-  // Winkelbogen zwischen Schnee und Skibelag
-  const R = 70, a0 = phi >= 0 ? 180 : 0, a1 = a0 + (phi >= 0 ? a : -a), r = d => d * RAD;
-  const x0 = px + R * Math.cos(r(a0)), y0 = R * Math.sin(r(a0)), x1 = px + R * Math.cos(r(a1)), y1 = R * Math.sin(r(a1));
-  sk.arc.setAttribute("d", a < 1 ? "" : `M${x0.toFixed(1)},${y0.toFixed(1)} A${R},${R} 0 0 ${phi >= 0 ? 1 : 0} ${x1.toFixed(1)},${y1.toFixed(1)}`);
-  const am = r((a0 + a1) / 2);
-  sk.at.setAttribute("x", (px + (R + 20) * Math.cos(am)).toFixed(1)); sk.at.setAttribute("y", (Math.min(-6, (R + 20) * Math.sin(am)) + 6).toFixed(1));
-  sk.at.textContent = a < 1 ? "" : `${Math.round(a)}°`;
-  if (o.mode === "live" && sk.t1) sk.t1.textContent = o.get() == null ? "Kein Sensorsignal" : `Kante jetzt ${Math.round(a)}°${a >= 3 ? " · " + sideName(phi, o.board ? "board" : "ski") : ""}`;
-  // Schneespray an der Innenkante bei viel Kante
-  if (!reduced() && a > 22 && now - sk.last > 45) {
+  if (sk.tl) {
+    // Winkel unter jedem Ski, Talski (Außenski) hervorgehoben
+    const pos = (pt, d, knee) => rotP(rotP(pt, d, knee), phi, [px, 0]);
+    const pl = pos([-19, -2], dl, [-16, -56]), pr = pos([19, -2], dr, [16, -56]);
+    let xl = 160 + pl[0] * 0.82, xr = 160 + pr[0] * 0.82; if (xr - xl < 44) { const m = (xl + xr) / 2; xl = m - 22; xr = m + 22; }
+    const talL = phi >= 0;
+    sk.tl.setAttribute("x", xl.toFixed(1)); sk.tr.setAttribute("x", xr.toFixed(1)); sk.nl.setAttribute("x", xl.toFixed(1)); sk.nr.setAttribute("x", xr.toFixed(1));
+    sk.tl.textContent = `${Math.round(Math.abs(phL))}°`; sk.tr.textContent = `${Math.round(Math.abs(phR))}°`;
+    sk.tl.style.fill = talL ? "var(--r)" : "var(--muted)"; sk.tr.style.fill = talL ? "var(--muted)" : "var(--r)";
+    sk.nl.textContent = a < 3 ? "L" : talL ? "Talski L" : "Bergski L"; sk.nr.textContent = a < 3 ? "R" : talL ? "Bergski R" : "Talski R";
+  } else if (sk.arc) {
+    const R = 70, a0 = phi >= 0 ? 180 : 0, a1 = a0 + (phi >= 0 ? a : -a), r = d => d * RAD;
+    const x0 = px + R * Math.cos(r(a0)), y0 = R * Math.sin(r(a0)), x1 = px + R * Math.cos(r(a1)), y1 = R * Math.sin(r(a1));
+    sk.arc.setAttribute("d", a < 1 ? "" : `M${x0.toFixed(1)},${y0.toFixed(1)} A${R},${R} 0 0 ${phi >= 0 ? 1 : 0} ${x1.toFixed(1)},${y1.toFixed(1)}`);
+    const am = r((a0 + a1) / 2);
+    sk.at.setAttribute("x", (px + (R + 20) * Math.cos(am)).toFixed(1)); sk.at.setAttribute("y", (Math.min(-6, (R + 20) * Math.sin(am)) + 6).toFixed(1));
+    sk.at.textContent = a < 1 ? "" : `${Math.round(a)}°`;
+  }
+  if (o.mode === "live" && sk.t1) sk.t1.textContent = !liveEdgesLR() ? "Kein Sensorsignal" : `Kante jetzt${a >= 3 ? " · " + sideName(phi, o.board ? "board" : "ski") : ""}`;
+  // Schneespray an der Innenkante bei viel Kante oder beim Driften
+  const spray = a > 22 || (sk.drift || 0) > 8;
+  if (!reduced() && spray && now - sk.last > (sk.drift > 8 ? 25 : 45)) {
     sk.last = now;
     const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-    c.setAttribute("r", (1.5 + Math.random() * 2.5).toFixed(1)); c.setAttribute("fill", "var(--muted)");
-    sk.spray.appendChild(c); sk.parts.push({ c, x: px, y: -2, vx: -s * (2 + Math.random() * 3.5), vy: -(2 + Math.random() * 3) * (a / 40), life: 1 });
+    c.setAttribute("r", (1.5 + Math.random() * 2.5).toFixed(1)); c.setAttribute("fill", sk.drift > 8 ? "var(--warn)" : "var(--muted)");
+    sk.spray.appendChild(c); sk.parts.push({ c, x: px, y: -2, vx: -s * (2 + Math.random() * 3.5), vy: -(2 + Math.random() * 3) * (Math.max(a, 20) / 40), life: 1 });
   }
   for (const p of sk.parts) { p.x += p.vx; p.y += p.vy; p.vy += 0.28; p.life -= 0.035; p.c.setAttribute("cx", p.x.toFixed(1)); p.c.setAttribute("cy", Math.min(0, p.y).toFixed(1)); p.c.setAttribute("opacity", Math.max(0, p.life).toFixed(2)); }
   sk.parts = sk.parts.filter(p => { if (p.life <= 0) { p.c.remove(); return false; } return true; });
@@ -1602,14 +1720,42 @@ function skierLoop(now) {
   for (const sk of skiers) {
     if (!sk.svg.isConnected) { skiers.delete(sk); continue; }
     const r = sk.svg.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || !r.width) continue;
-    const o = sk.o; let phi;
-    if (o.mode === "live") { const v = o.get(); sk.cur += ((v == null ? 0 : Math.max(-65, Math.min(65, v))) - sk.cur) * 0.3; phi = sk.cur; }
-    else if (o.mode === "static") phi = o.a;
-    else if (reduced()) phi = o.r;
-    else { const x = Math.sin((now - sk.t0) / 1000 / (o.period || 2.8) * 2 * Math.PI), e = Math.sign(x) * Math.pow(Math.abs(x), 0.7); phi = e >= 0 ? e * o.r : e * o.l; }
-    poseSkier(sk, phi, now);
+    const o = sk.o; let L, R;
+    if (o.mode === "live") { const v = liveEdgesLR() || [0, 0], c = x => Math.max(-65, Math.min(65, x)); sk.cur[0] += (c(v[0]) - sk.cur[0]) * 0.3; sk.cur[1] += (c(v[1]) - sk.cur[1]) * 0.3; [L, R] = sk.cur; }
+    else if (o.mode === "ext") { [L, R] = sk.ext || [0, 0]; }
+    else if (o.mode === "static") { L = o.aL ?? o.a; R = o.aR ?? o.a; }
+    else {
+      // Pendeln: Rechtskurve mit eigenem Winkel je Ski, Linkskurve ebenso
+      const rt = o.rt || [o.r, o.r], lt = o.lt || [o.l, o.l];
+      const x = reduced() ? 1 : Math.sin((now - sk.t0) / 1000 / (o.period || 2.8) * 2 * Math.PI), e = Math.sign(x) * Math.pow(Math.abs(x), 0.7);
+      if (e >= 0) { L = e * rt[0]; R = e * rt[1]; } else { L = e * lt[0]; R = e * lt[1]; }
+    }
+    poseSkier(sk, L, R, now);
   }
   if (skiers.size) requestAnimationFrame(skierLoop); else skierLoop.on = false;
+}
+// Draufsicht: Ski gegenüber der Fahrtrichtung (Driftwinkel)
+function driftSVG(o = {}) {
+  const id = "dv" + Math.random().toString(36).slice(2, 8);
+  const ski = (x, d, sid, wd = 14) => `<g id="${id}${sid}" transform="rotate(${d.toFixed(1)} ${x} 95)"><rect x="${x - wd / 2}" y="30" width="${wd}" height="130" rx="${wd / 2}" fill="var(--r)"/>${o.board ? "" : `<path d="M${x - 7},44 Q${x},20 ${x + 7},44 Z" fill="var(--r)"/>`}</g>`;
+  return `<svg class="viz" id="${id}" data-board="${o.board ? 1 : 0}" viewBox="0 0 160 200" role="img" aria-label="Draufsicht: Driftwinkel beider Ski">
+    <rect x="0" y="0" width="160" height="200" rx="12" fill="var(--snow)"/>
+    <line x1="80" y1="186" x2="80" y2="16" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 5"/><polygon points="80,8 73,22 87,22" fill="var(--muted)"/>
+    ${o.board ? ski(80, o.dl || 0, "l", 30) : ski(62, o.dl || 0, "l") + ski(98, o.dr || 0, "r")}
+    <text id="${id}tx" x="80" y="196" text-anchor="middle" style="font:700 11px -apple-system,system-ui;fill:var(--text)">${o.label || ""}</text>
+    <rect id="${id}bd" x="6" y="6" width="58" height="20" rx="10" fill="${o.badge === "DRIFT" ? "var(--warn)" : "var(--ok)"}" ${o.badge ? "" : 'opacity="0"'}/>
+    <text id="${id}bt" x="35" y="20" text-anchor="middle" style="font:800 11px -apple-system,system-ui;fill:#fff">${o.badge || ""}</text>
+  </svg>`;
+}
+function setDrift(svg, dl, dr, dir, badge) {
+  if (!svg) return; const id = svg.id, s = dir >= 0 ? 1 : -1;
+  // Beim Driften stehen die Skienden nach außen, die Spitzen zeigen in die Kurve
+  const bo = svg.dataset.board === "1";
+  svg.querySelector(`#${id}l`).setAttribute("transform", `rotate(${(s * (dl || 0)).toFixed(1)} ${bo ? 80 : 62} 95)`);
+  if (!bo) svg.querySelector(`#${id}r`).setAttribute("transform", `rotate(${(s * (dr || 0)).toFixed(1)} 98 95)`);
+  svg.querySelector(`#${id}tx`).textContent = dl == null && dr == null ? "Drift: kein GPS-Tempo" : bo ? `Drift ${fmt(dl, 0)}°` : `Drift L ${fmt(dl, 0)}° · R ${fmt(dr, 0)}°`;
+  const bd = svg.querySelector(`#${id}bd`), bt = svg.querySelector(`#${id}bt`);
+  bd.setAttribute("opacity", badge ? "1" : "0"); bd.setAttribute("fill", badge === "DRIFT" ? "var(--warn)" : badge === "STOPP" ? "var(--muted)" : "var(--ok)"); bt.textContent = badge || "";
 }
 const slopeDeg = m => m && m.slope != null ? Math.atan(m.slope / 100) * DEG : 15;
 
@@ -1671,12 +1817,29 @@ function showSummary(meta, m) {
   if (m) draw(m); else getRaw(meta.id).then(raw => { if (raw && currentSummary === meta) draw(analyze(raw)); });
   const hero = { mode: "swing", l: meta.avgL || meta.p75 || 20, r: meta.avgR || meta.p75 || 20, slope: slopeDeg(meta), period: meta.rhythm ? meta.rhythm * 2 : 2.8,
     board: isBoard(meta), label: isBoard(meta) ? `So steht dein Board · B ${fmt(meta.avgL, 0)}° / F ${fmt(meta.avgR, 0)}°` : `So stehst du · L ${fmt(meta.avgL, 0)}° / R ${fmt(meta.avgR, 0)}°` };
-  if (c.key === "kante") { hero.goal = Math.round((meta.p75 || 30) + 4); hero.l = hero.r = meta.p75 || 30; hero.label = `Deine Kante P75 ${fmt(meta.p75, 0)}°`; }
+  if (!isBoard(meta) && meta.talR != null && meta.talL != null) { hero.rt = [meta.talR, meta.bergR ?? meta.talR]; hero.lt = [meta.bergL ?? meta.talL, meta.talL]; hero.label = "So stehen deine Ski · Talski orange"; }
+  if (c.key === "kante") { hero.goal = Math.round((meta.p75 || 30) + 4); hero.label = `Deine Kante P75 ${fmt(meta.p75, 0)}°`; if (!hero.rt) hero.l = hero.r = meta.p75 || 30; }
   if (c.key === "sym") { hero.goal = Math.round(Math.max(meta.avgL || 0, meta.avgR || 0)); hero.goalLabel = `Ziel beidseitig ${hero.goal}°`; }
+  $("#sumCarve").innerHTML = carveHTML(meta);
   $("#sumSkier").innerHTML = (meta.avgL || meta.avgR) ? skierSVG(hero) + (hero.goal != null ? `<p class="q" style="margin:0">Gestrichelt grün: so sieht dein Ziel aus.</p>` : "") : "";
   initSkiers($("#sumCard"));
   growBars($("#sumCard")); trackPlayer.sport = meta.sport; trackPlayer.play($("#trackCv"), meta.turns || []);
   renderDayFocus();
+}
+function carveHTML(meta) {
+  if (meta.nCarve == null) return "";
+  const n = meta.nCarve + meta.nDrift, pct = n ? meta.nCarve / n * 100 : 0, b = isBoard(meta);
+  const tal = !b && meta.talR != null && meta.talL != null && meta.bergR != null ? `<table class="tbl" style="margin-top:8px"><tr><th></th><th>Talski</th><th>Bergski</th><th>Diff.</th></tr>
+    <tr><td>Rechtskurve <span class="q">Tal = L</span></td><td>${fmt(meta.talR, 0, "°")}</td><td>${fmt(meta.bergR, 0, "°")}</td><td>${fmt(meta.talR - meta.bergR, 0, "°")}</td></tr>
+    <tr><td>Linkskurve <span class="q">Tal = R</span></td><td>${fmt(meta.talL, 0, "°")}</td><td>${fmt(meta.bergL, 0, "°")}</td><td>${fmt(meta.talL - meta.bergL, 0, "°")}</td></tr></table>
+    <p class="q" style="margin:4px 0 0">${Math.abs(meta.talR - meta.talL) >= 3 ? `Dein Talski kantet in ${meta.talR > meta.talL ? "Rechtskurven" : "Linkskurven"} ${fmt(Math.abs(meta.talR - meta.talL), 0)}° stärker.` : "Talski in beiden Richtungen fast gleich stark."}</p>` : "";
+  const da = meta.driftAvg ?? 15;
+  return `<div class="carvebox"><div class="cdrow"><div><div class="big2" style="color:var(--ok)">${meta.nCarve}</div><div class="q">Carve</div></div>
+    <div class="cbar"><i style="width:${pct.toFixed(0)}%"></i></div>
+    <div style="text-align:right"><div class="big2" style="color:var(--warn)">${meta.nDrift}</div><div class="q">Drift</div></div></div>
+    <div class="q" style="text-align:center;margin-top:4px">${Math.round(pct)} % gecarvt${meta.nStop ? ` · ${meta.nStop} Stopp-Schwung${meta.nStop > 1 ? "e" : ""} nicht gezählt` : ""}${meta.driftAvg != null ? ` · gedriftete ${b ? "Turns" : "Kurven"} Ø ${fmt(meta.driftAvg, 0)}° quer` : " · ohne GPS-Tempo nur geschätzt"}</div>
+    <div class="tv">${driftSVG({ label: b ? "Carve: Board folgt der Spur" : "Carve: Ski folgt der Spur", badge: "CARVE", board: b })}${driftSVG({ dl: da, dr: da * 0.85, label: `Dein Drift Ø ${fmt(meta.driftAvg, 0)}°`, badge: "DRIFT", board: b })}</div>
+    ${tal}</div>`;
 }
 function renderDayFocus() {
   const k = dstr(Date.now()), list = runs.filter(r => dstr(r.start) === k && r.sc && r.score != null), card = $("#dayFocusCard");
@@ -1825,11 +1988,14 @@ const dash = {
     const rows = [["Tages-Score", "score", 0, "", 1], ["Abfahrten", "runs", 0, "", 0], ["Kurven", "turns", 0, "", 0], ["Aktive Zeit", "dur", "t", "", 0], ["Höhenmeter ↓", "hm", 0, "", 1],
       ["Strecke", "km", 1, " km", 1], ["Höchsttempo", "vmax", 0, " km/h", 1], ["Ø Tempo", "vavg", 0, " km/h", 1],
       ["Kante P75", "p75", 0, "°", 1], ["Max. Kante", "max", 0, "°", 1], [`Ø ${tx.sL} / ${tx.sR}`, "lr", "lr", "", 0], [tx.sym, "sym", 0, " %", 1],
+      ["Carve-Anteil", "carveP", 0, " %", 1], ["Carve / Drift", "cd", "cd", "", 0],
+      ...(selSp === "board" ? [] : [["Talski in Rechtskurven", "talR", 0, "°", 1], ["Talski in Linkskurven", "talL", 0, "°", 1]]),
       ["Kantenaufbau", "t70", 0, " %", -1], ["Kantenwechsel", "flat", 2, " s", -1], ["Druck-Index", "load", 0, " %", 1], ["Streuung", "streu", 0, " %", -1],
       ["Takt pro Kurve", "rhythm", 1, " s", 0], ["Radius (Median)", "rad", 0, " m", 0], ...(selSp === "board" ? [] : [["Ski-Unterschied", "par", 0, "°", -1]]), ["Kurven pro Minute", "tpm", 1, "", 0]];
     $("#kpiTbl").innerHTML = D.length ? `<tr><th></th>${D.map(x => `<th>${sw(x)}${dayLabel(x.d.key)}</th>`).join("")}</tr>`
       + rows.map(([lb, key, dg, u, better]) => {
         if (dg === "lr") return `<tr><td>${lb}</td>${D.map(x => `<td>${fmt(x.st.aL, 0)}° / ${fmt(x.st.aR, 0)}°</td>`).join("")}</tr>`;
+        if (dg === "cd") return `<tr><td>${lb}</td>${D.map(x => `<td>${x.st.nC == null ? "–" : `${x.st.nC} / ${x.st.nD}`}</td>`).join("")}</tr>`;
         const vals = D.map(x => x.st[key]), ok = vals.filter(v => v != null && !isNaN(v));
         const best = D.length > 1 && better && ok.length > 1 ? (better > 0 ? Math.max(...ok) : Math.min(...ok)) : null;
         return `<tr><td>${lb}</td>${vals.map(v => `<td class="${v != null && v === best ? "best" : ""}">${dg === "t" ? (v ? hmin(v) : "–") : fmt(v, dg, u)}</td>`).join("")}</tr>`;
@@ -1876,7 +2042,7 @@ const dash = {
     if (D.length >= 2) {
       const a = D[0], b = D[1];
       const cats = [["Tages-Score", "score", 0, 1], ["Kante P75", "p75", 0, 1], [tx.sym, "sym", 0, 1], ["Kantenaufbau", "t70", 0, -1], ["Kantenwechsel", "flat", 2, -1],
-        ["Streuung", "streu", 0, -1], ["Druck-Index", "load", 0, 1], ["Höchsttempo", "vmax", 0, 1], ["Höhenmeter", "hm", 0, 1], ["Kurven", "turns", 0, 1]];
+        ["Streuung", "streu", 0, -1], ["Carve-Anteil", "carveP", 0, 1], ["Druck-Index", "load", 0, 1], ["Höchsttempo", "vmax", 0, 1], ["Höhenmeter", "hm", 0, 1], ["Kurven", "turns", 0, 1]];
       let wa = 0, wb = 0;
       const rowsH = cats.map(([lb, k, dg, dir]) => {
         const va = a.st[k], vb = b.st[k]; if (va == null || vb == null || isNaN(va) || isNaN(vb)) return "";
@@ -1934,7 +2100,10 @@ function dayStats(d) {
     rhythm: wavg(r => r.rhythm), par: wavg(r => r.par), tpm: dur ? T.length / (dur / 60) : null,
     flat: flats.length ? quant(flats, 0.5) : null, t70: t70s.length ? avg(t70s) * 100 : null, load: loads.length ? avg(loads) * 100 : null,
     streu: peaks.length > 2 ? std(peaks) / avg(peaks) * 100 : null, rad: rads.length ? quant(rads, 0.5) : null,
-    score: wavg(r => r.score), sc: any ? sc : null, fatigue };
+    score: wavg(r => r.score), sc: any ? sc : null, fatigue,
+    ...(() => { const ct = T.filter(t => t.carve != null), nc = ct.filter(t => t.carve).length;
+      return { carveP: ct.length ? nc / ct.length * 100 : null, nC: ct.length ? nc : null, nD: ct.length ? ct.length - nc : null,
+        talR: wavg(r => r.talR), talL: wavg(r => r.talL), bergR: wavg(r => r.bergR), bergL: wavg(r => r.bergL) }; })() };
 }
 function parseDayCSV(text, name) {
   const sec = {}; let cur = null, head = null, key = null;
@@ -1953,12 +2122,14 @@ function parseDayCSV(text, name) {
       avgL: N(o.kw_links), avgR: N(o.kw_rechts), max: N(o.kw_max), rhythm: N(o.rhythmus_s), cv: o.gleichmaessigkeit_pct == null ? null : 1 - N(o.gleichmaessigkeit_pct) / 100,
       par: N(o.ski_diff), gmax: N(o.max_g), dist: N(o.strecke_m), hm: N(o.hm_ab), altTop: N(o.hoehe_start_m), altBottom: N(o.hoehe_ende_m), vmax: N(o.vmax_kmh), vavg: N(o.vavg_kmh), slope: N(o.gefaelle_pct),
       score: N(o.score), sc: any ? sc : null, p75: N(o.kw_p75), streu: P(o.streuung_pct), flat: N(o.wechsel_s), t70: P(o.aufbau_pct), load: P(o.druck_pct), rad: N(o.radius_m),
-      symD: P(o.symmetrie_diff_pct), cover: P(o.datenqualitaet_pct), coach: o.fokus ? { key: o.fokus } : null, sport: o.sport || "ski" };
+      symD: P(o.symmetrie_diff_pct), cover: P(o.datenqualitaet_pct), coach: o.fokus ? { key: o.fokus } : null, sport: o.sport || "ski",
+      nCarve: N(o.carve_n), nDrift: N(o.drift_n), nStop: N(o.stopp_n), carvePct: P(o.carve_pct), driftAvg: N(o.drift_avg_deg), talR: N(o.talski_rechtskurve), bergR: N(o.bergski_rechtskurve), talL: N(o.talski_linkskurve), bergL: N(o.bergski_linkskurve) };
   });
   if (!R.length) throw new Error("keine Abfahrten gefunden");
   key = key || dstr(R[0].start);
   const T = (sec.KURVEN || []).map(o => ({ run: N(o.abfahrt), t: N(o.zeit_s), dir: o.richtung === "R" ? 1 : -1, peak: N(o.kantwinkel), l: N(o.kw_l), r: N(o.kw_r), g: N(o.max_g), dur: N(o.dauer_s),
-    spd: N(o.tempo_kmh), alt: N(o.hoehe_m), t70: P(o.aufbau_pct), flat: N(o.wechsel_s), load: P(o.druck_pct), rad: N(o.radius_m) }));
+    spd: N(o.tempo_kmh), alt: N(o.hoehe_m), t70: P(o.aufbau_pct), flat: N(o.wechsel_s), load: P(o.druck_pct), rad: N(o.radius_m),
+    pL: N(o.kante_ski_l), pR: N(o.kante_ski_r), dL: N(o.drift_ski_l), dR: N(o.drift_ski_r), carve: o.typ === "carve" ? true : o.typ === "drift" ? false : null, stop: o.typ === "stopp" }));
   const G = (sec.GPS || []).map(o => [Date.parse(o.zeit), N(o.lat), N(o.lon), N(o.hoehe_m), o.tempo_kmh == null ? null : N(o.tempo_kmh) / 3.6, N(o.genauigkeit_m), null, null]);
   return { key, src: "Datei", runs: R, turns: T, gps: G, name, sport: daySport(R) };
 }
@@ -2010,11 +2181,110 @@ const wizard = {
 };
 
 /* ---------- Bedienung ---------- */
+/* ---------- Skitag-Wiedergabe ---------- */
+const replay = {
+  day: null, segs: [], total: 0, pos: 0, playing: false, raf: null, last: 0, sk: null, dv: null, tlImg: null,
+  days() { return [...new Set(runs.map(r => dstr(r.start)))].sort().reverse(); },
+  async open() {
+    const keys = this.days();
+    if (!this.day || !keys.includes(this.day)) this.day = keys[0] || null;
+    $("#playDays").innerHTML = keys.length ? keys.map(k => `<button class="chip ${k === this.day ? "on" : ""}" style="--c:var(--accent)" data-pday="${k}">${dayLabel(k)}</button>`).join("") : '<span class="muted">Noch keine Skitage mit Rohdaten auf diesem iPhone.</span>';
+    if (this.day) await this.load(this.day); else { $("#playRuns").innerHTML = ""; $("#playStats").innerHTML = ""; }
+  },
+  async load(k) {
+    this.stop(); $("#playInfo").textContent = "Lade Rohdaten …";
+    const list = runs.filter(r => dstr(r.start) === k).sort((a, b) => a.start - b.start), segs = []; let off = 0;
+    for (const m of list) {
+      const raw = await getRaw(m.id); if (!raw) continue;
+      const an = analyze(raw);
+      segs.push({ m, an, gps: raw.gps || [], off, dur: an.dur, board: isBoard(m) }); off += an.dur;
+    }
+    this.segs = segs; this.total = off; this.pos = 0;
+    const board = segs.length && segs.every(x => x.board);
+    $("#playSkier").innerHTML = skierSVG({ mode: "ext", board, label: "" }); initSkiers($("#playSkier"));
+    this.sk = $("#playSkier svg").__sk;
+    $("#playDrift").innerHTML = driftSVG({ label: "", board }); this.dv = $("#playDrift svg");
+    $("#playRuns").innerHTML = segs.map((x, i) => `<button class="chip" style="--c:var(--accent)" data-prun="${i}">#${x.m.nr} ${tstr(x.m.start)}</button>`).join("");
+    $("#playInfo").textContent = segs.length ? `${segs.length} Abfahrten · ${mmss(off)} Fahrzeit · Liftfahrten ausgeblendet. Grün = Carve, orange = Drift, grau = Stopp (zählt nicht als Drift).` : "Für diesen Tag sind keine Rohdaten gespeichert (z. B. gelöscht oder nur als Datei geladen).";
+    this.drawTl(); this.show();
+  },
+  at(pos) {
+    const seg = this.segs.find(x => pos >= x.off && pos <= x.off + x.dur) || this.segs[this.segs.length - 1];
+    if (!seg) return null;
+    const P = seg.an.pts, i = Math.max(0, Math.min(P.length - 1, Math.round((pos - seg.off) / 0.04)));
+    let q = P[i]; for (let k = 1; !q && k < 15; k++) q = P[i - k] || P[i + k];
+    return { seg, q, i };
+  },
+  show() {
+    const r = this.at(this.pos); $("#playSlider").value = this.total ? Math.round(this.pos / this.total * 1000) : 0;
+    this.drawHead();
+    if (!r || !r.q) return;
+    const { seg, q } = r, x = q.ti && seg.an.turns.includes(q.ti) ? q.ti : null;
+    const L = q.l ?? q.e, R = q.r ?? q.e;
+    if (this.sk) { this.sk.ext = [L, R]; this.sk.drift = Math.max(q.dL || 0, q.dR || 0); this.sk.t1.textContent = `Abfahrt ${seg.m.nr} · ${new Date(seg.m.start + q.t * 1000).toLocaleTimeString("de-DE")}`; }
+    const badge = x ? (x.stop ? "STOPP" : x.carve ? "CARVE" : "DRIFT") : "";
+    setDrift(this.dv, q.dL, q.dR, Math.sign(q.e || 1), badge);
+    const f = nearestFix(seg.gps, seg.m.start + q.t * 1000), sp = seg.board ? "board" : "ski", ti = x ? seg.an.turns.indexOf(x) + 1 : null;
+    const st = (v, k) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`;
+    $("#playStats").innerHTML = (seg.board
+      ? st(fmt(Math.abs(q.e), 0, "°"), "Kante") + st(q.dL == null ? "–" : `${q.dL.toFixed(0)}°`, "Drift")
+      : st(q.l == null ? "–" : `${Math.abs(q.l).toFixed(0)}°`, "Kante L") + st(q.r == null ? "–" : `${Math.abs(q.r).toFixed(0)}°`, "Kante R")
+        + st(q.dL == null ? "–" : `${q.dL.toFixed(0)}°`, "Drift L") + st(q.dR == null ? "–" : `${q.dR.toFixed(0)}°`, "Drift R"))
+      + st(x ? `${ti}<small> ${sideName(x.dir, sp)}</small>` : "–", seg.board ? "Turn" : "Kurve")
+      + st(x ? `<span class="badge2" style="background:${x.stop ? "var(--muted)" : x.carve ? "var(--ok)" : "var(--warn)"}">${x.stop ? "Stopp" : x.carve ? "Carve" : "Drift"}</span>` : "–", "Typ")
+      + st(f && f[4] != null ? `${(f[4] * 3.6).toFixed(0)}<small>km/h</small>` : "–", "Tempo")
+      + st(f && f[3] != null ? `${f[3].toFixed(0)}<small>m</small>` : "–", "Höhe");
+  },
+  drawTl() {
+    const c = $("#playTl"), { ctx, w, h } = setupCanvas(c);
+    if (!this.total) { this.tlImg = null; return; }
+    const X = t => t / this.total * w, mid = h / 2, A = (h / 2 - 8) / 60;
+    for (const seg of this.segs) {
+      ctx.fillStyle = css("--chip"); ctx.fillRect(X(seg.off), 0, Math.max(1, X(seg.dur) - 1), h);
+      ctx.lineWidth = 1.2; ctx.beginPath(); let started = false;
+      seg.an.pts.forEach((q, i) => { if (!q || i % 2) return; const x = X(seg.off + q.t), y = mid - Math.max(-60, Math.min(60, q.s)) * A; if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y); });
+      ctx.strokeStyle = css("--muted"); ctx.stroke();
+      for (const t of seg.an.turns) { ctx.fillStyle = t.stop ? css("--muted") : t.carve ? css("--ok") : css("--warn"); ctx.fillRect(X(seg.off + t.peakT) - 1, t.dir > 0 ? 2 : h - 8, 2, 6); }
+      ctx.fillStyle = css("--text"); ctx.font = "700 10px -apple-system,system-ui"; if (X(seg.dur) > 18) ctx.fillText(`#${seg.m.nr}`, X(seg.off) + 3, 12);
+    }
+    this.tlImg = ctx.getImageData(0, 0, c.width, c.height);
+  },
+  drawHead() {
+    const c = $("#playTl"); if (!this.tlImg) return;
+    const ctx = c.getContext("2d"); ctx.putImageData(this.tlImg, 0, 0);
+    const dpr = window.devicePixelRatio || 1, x = this.pos / this.total * c.width;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = css("--accent"); ctx.fillRect(x - dpr, 0, 2 * dpr, c.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  },
+  play() {
+    if (this.playing) return this.stop();
+    if (!this.total) return;
+    if (this.pos >= this.total - 0.05) this.pos = 0;
+    this.playing = true; this.last = performance.now(); $("#playBtn").textContent = "❚❚ Pause";
+    const f = now => { if (!this.playing) return; const dt = (now - this.last) / 1000; this.last = now;
+      this.pos = Math.min(this.total, this.pos + dt * +$("#playSpeed").value); this.show();
+      if (this.pos >= this.total) return this.stop(); this.raf = requestAnimationFrame(f); };
+    this.raf = requestAnimationFrame(f);
+  },
+  stop() { this.playing = false; cancelAnimationFrame(this.raf); const b = $("#playBtn"); if (b) b.textContent = "▶ Abspielen"; },
+  jumpTurn(d) {
+    const all = []; for (const seg of this.segs) for (const t of seg.an.turns) all.push(seg.off + t.peakT);
+    const nx = d > 0 ? all.find(t => t > this.pos + 0.05) : [...all].reverse().find(t => t < this.pos - 0.05);
+    if (nx != null) { this.stop(); this.pos = nx; this.show(); }
+  }
+};
+$("#playDays").addEventListener("click", ev => { const b = ev.target.closest("[data-pday]"); if (b) { replay.day = b.dataset.pday; replay.open(); } });
+$("#playRuns").addEventListener("click", ev => { const b = ev.target.closest("[data-prun]"); if (b) { const s = replay.segs[+b.dataset.prun]; replay.stop(); replay.pos = s.off; replay.show(); } });
+$("#playSlider").addEventListener("input", ev => { replay.stop(); replay.pos = ev.target.value / 1000 * replay.total; replay.show(); });
+$("#playBtn").addEventListener("click", () => replay.play());
+$("#playPrev").addEventListener("click", () => replay.jumpTurn(-1));
+$("#playNext").addEventListener("click", () => replay.jumpTurn(1));
+
 function showView(v) {
-  $("#viewRec").classList.toggle("hidden", v !== "rec"); $("#viewDash").classList.toggle("hidden", v !== "dash");
-  $("#tabRec").classList.toggle("on", v === "rec"); $("#tabDash").classList.toggle("on", v === "dash");
-  window.scrollTo(0, 0); if (v === "dash") dash.open();
+  for (const [k, id] of [["rec", "Rec"], ["play", "Play"], ["dash", "Dash"]]) { $("#view" + id).classList.toggle("hidden", v !== k); $("#tab" + id).classList.toggle("on", v === k); }
+  if (v !== "play") replay.stop();
+  window.scrollTo(0, 0); if (v === "dash") dash.open(); if (v === "play") replay.open();
 }
+$("#tabPlay").addEventListener("click", () => showView("play"));
 $("#tabRec").addEventListener("click", () => showView("rec"));
 $("#tabDash").addEventListener("click", () => showView("dash"));
 for (const k of ["L", "R"]) {
@@ -2153,7 +2423,7 @@ $("#sumFocus").addEventListener("click", ev => {
 });
 renderRuns(); render();
 // Test-Hooks
-window.__ss = { recorder, gps, runs: () => runs, dash, links, parseDayCSV, dayCSV, localDay, simPhase }; window.__fx = { drillViz, trackPlayer, confetti, toast, skierSVG, initSkiers };
+window.__ss = { recorder, gps, runs: () => runs, dash, links, parseDayCSV, dayCSV, localDay, simPhase }; window.__fx = { drillViz, trackPlayer, confetti, toast, skierSVG, initSkiers, analyze, getRaw };
 }
 </script>
 </body>
