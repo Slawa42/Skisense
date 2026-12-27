@@ -17,6 +17,10 @@ header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em;flex:1}
 .seg{display:flex;background:var(--chip);border-radius:10px;padding:3px;margin-top:8px}
 .seg button{flex:1;min-height:34px;border-radius:8px;background:transparent;font-size:15px;padding:4px}
 .seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.demochip{font:inherit;font-size:13px;font-weight:800;padding:5px 11px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--muted);white-space:nowrap;cursor:pointer}
+.demochip.on{background:var(--warn);border-color:var(--warn);color:#1a1300;animation:demoPulse 2.4s ease-in-out infinite}
+@keyframes demoPulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--warn) 30%,transparent)}}
+header.demo{border-bottom:3px solid var(--warn)}
 .pill{font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--chip);color:var(--muted);white-space:nowrap}
 .pill.ok{color:var(--ok)}.pill.rec{background:var(--bad);color:#fff}.pill.warn{color:var(--warn)}.pill.lift{background:var(--accent);color:#fff}
 main{padding:12px;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
@@ -185,7 +189,7 @@ input[type=range]{width:100%;height:36px;accent-color:var(--accent)}
 </head>
 <body>
 <header>
-  <div class="hrow"><h1>SkiSense</h1><span id="pill" class="pill">0/2 Sensoren</span></div>
+  <div class="hrow"><h1>SkiSense</h1><button id="demoChip" class="demochip" aria-pressed="false">Demo aus</button><span id="pill" class="pill">0/2 Sensoren</span></div>
   <div class="seg"><button id="tabRec" class="on">Aufnahme</button><button id="tabPlay">Wiedergabe</button><button id="tabDash">Dashboard</button></div>
 </header>
 
@@ -2101,6 +2105,7 @@ function render() {
   const c = gps.on ? climb(60) : null;
   $("#lvClimb").textContent = c == null ? "–" : `${c > 0 ? "+" : ""}${c.toFixed(0)}`;
   $("#bannerDemo").classList.toggle("hidden", !settings.demo);
+  renderDemoChip();
   $("#bannerBle").classList.toggle("hidden", !!navigator.bluetooth || settings.demo);
 }
 
@@ -2601,6 +2606,18 @@ $("#clearBtn").addEventListener("click", async () => {
   runs = []; save("skisense.runs", runs); for (const k in rawCache) delete rawCache[k]; gps.track = []; await db.clear();
   $("#clearBtn").dataset.arm = ""; $("#clearBtn").textContent = "Löschen";
   $("#sumCard").classList.add("hidden"); renderRuns(); log("Alle gespeicherten Abfahrten gelöscht", "warn");
+});
+function renderDemoChip() {
+  const c = $("#demoChip"), on = !!settings.demo, t = on ? "🧪 DEMO AN" : "Demo aus";
+  if (c.textContent !== t) c.textContent = t;
+  c.classList.toggle("on", on); c.setAttribute("aria-pressed", on); document.querySelector("header").classList.toggle("demo", on);
+}
+// Demo direkt oben umschalten – nicht während einer laufenden Aufnahme
+document.addEventListener("click", e => {
+  if (e.target.id !== "demoChip") return;
+  if (recorder.day || recorder.run) { toast("Erst den Skitag beenden, dann Demo umschalten."); return; }
+  const el = $("#setDemo"); el.checked = !el.checked; el.dispatchEvent(new Event("change"));
+  renderDemoChip(); toast(settings.demo ? "🧪 Demo-Modus an – Sensoren und GPS werden simuliert" : "Demo-Modus aus – echte Sensoren verbinden");
 });
 function bindSetting(id, key, type) {
   const el = $(id);
