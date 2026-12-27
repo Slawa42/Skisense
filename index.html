@@ -622,7 +622,7 @@ class SensorLink {
     Object.assign(this, { side, state: "idle", device: null, notifyChar: null, writeChar: null, buf: new Uint8Array(0),
       packets: 0, periodPackets: 0, recent: [], lastAt: 0, lastT: 0, latest: null, lastFrame: null, battery: null,
       userStop: false, sim: null, reconnectTry: 0, batTimer: null });
-    this.geo = Object.assign({}, GEO_DEFAULT, load("skisense.geo." + side, {}));
+    this.geo = loadGeo(side);
     this.hist = []; this.framesFirst = []; this.framesLast = []; this.devName = null; this.batRaw = null;
   }
   setState(s, info, cls) {
@@ -828,8 +828,15 @@ function nearestFix(g, t) { let b = null; for (const f of g) if (!b || Math.abs(
 
 /* ---------- Winkel ---------- */
 function angleOf(side, s) { return edgeAngle(links[side].geo, s); }
+// Plausibilität: über 3 s deutlich mehr als 70° Kante oder >30° Unterschied beider Ski bei viel Kante = Einrichtung passt nicht zur Montage
+const plaus = { bad: 0, warned: false };
 function liveEdge() {
   const v = ["L", "R"].filter(k => links[k].fresh).map(k => angleOf(k, links[k].latest));
+  if (v.length) {
+    const odd = v.some(x => Math.abs(x) > 72) || (v.length === 2 && Math.abs(v[0] - v[1]) > 30);
+    plaus.bad = odd ? plaus.bad + 1 : Math.max(0, plaus.bad - 2);
+    if (plaus.bad > 12 && !plaus.warned) { plaus.warned = true; toast("⚠︎ Kantwinkel unplausibel – bitte „Einrichten“ für beide Sensoren neu machen."); log("Kantwinkel unplausibel (> 72° oder Ski > 30° unterschiedlich) – Einrichtung prüfen", "bad"); }
+  }
   return v.length ? avg(v) : null;
 }
 function avgDown(l, ms) {
@@ -837,7 +844,10 @@ function avgDown(l, ms) {
   if (!v.length) return null;
   return norm(v.reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], [0, 0, 0]));
 }
-function saveGeo(k) { save("skisense.geo." + k, links[k].geo); $("#setInv" + k).checked = links[k].geo.inv; }
+// Demo und echte Sensoren haben getrennte Einrichtungen – sonst verdreht die Einrichtung vom echten Schuh die simulierten Winkel.
+function geoKey(k) { return (settings.demo ? "skisense.geo.demo." : "skisense.geo.") + k; }
+function loadGeo(k) { return Object.assign({}, GEO_DEFAULT, load(geoKey(k), {})); }
+function saveGeo(k) { save(geoKey(k), links[k].geo); $("#setInv" + k).checked = links[k].geo.inv; }
 function calibrate() {
   let n = 0;
   for (const k of ["L", "R"]) {
@@ -1737,6 +1747,7 @@ function ik2(H, A, l1, l2, bend) {
   return [H[0] + ux * a - uy * h * bend, H[1] + uy * a + ux * h * bend];
 }
 function solveSkier(phL, phR) {
+  { const m = (phL + phR) / 2, lim = 18; phL = m + Math.max(-lim, Math.min(lim, phL - m)); phR = m + Math.max(-lim, Math.min(lim, phR - m)); } // nur Zeichnung
   const lam = Math.max(-62, Math.min(62, (phL + phR) / 2 * 0.95)), s = lam >= 0 ? 1 : -1, al = Math.abs(lam);
   const w = 30 + al * 0.5, lift = Math.max(0, Math.min(7, (al - 12) * 0.2));
   // linker Ski immer links, rechter immer rechts; der Innenski (Bergski) wird bei viel Kante leicht entlastet
@@ -2600,7 +2611,7 @@ function bindSetting(id, key, type) {
   });
 }
 function onSettingChange(key) {
-  if (key === "demo") { for (const k of ["L", "R"]) if (links[k].state !== "idle") links[k].disconnect(); if (gps.on) { gps.stop(); } log(settings.demo ? "Demo-Modus an" : "Demo-Modus aus – echte Sensoren verbinden"); }
+  if (key === "demo") { for (const k of ["L", "R"]) { if (links[k].state !== "idle") links[k].disconnect(); links[k].geo = loadGeo(k); $("#setInv" + k).checked = links[k].geo.inv; } if (gps.on) { gps.stop(); } log(settings.demo ? "Demo-Modus an" : "Demo-Modus aus – echte Sensoren verbinden"); }
   if (key === "rate") for (const k of ["L", "R"]) links[k].applyRate();
   if (key === "folder") renderRuns();
   if (key === "gps" && !settings.gps) gps.stop();
@@ -2671,7 +2682,7 @@ $("#sumFocus").addEventListener("click", ev => {
 });
 renderRuns(); render();
 // Test-Hooks
-window.__ss = { recorder, gps, runs: () => runs, dash, links, parseDayCSV, dayCSV, localDay, simPhase }; window.__fx = { drillViz, trackPlayer, confetti, toast, skierSVG, initSkiers, analyze, getRaw };
+window.__ss = { recorder, gps, runs: () => runs, dash, links, parseDayCSV, dayCSV, localDay, simPhase }; window.__fx = { drillViz, trackPlayer, confetti, toast, skierSVG, initSkiers, analyze, getRaw, angle: angleOf };
 }
 </script>
 </body>
