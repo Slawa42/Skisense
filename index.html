@@ -183,7 +183,7 @@ details>summary.muted{font-size:14px;padding:6px 0}
     <div class="row" style="margin:10px 0"><button class="small" id="calBtn">Kalibrieren (gerade stehen)</button></div>
     <div class="sensors">
       <div class="sensor">
-        <div class="top"><span class="dot" id="dot-L"></span>Links</div>
+        <div class="top"><span class="dot" id="dot-L"></span><span id="ttl-L">Links</span></div>
         <div class="kv">Gerät <b id="dev-L">–</b></div>
         <div class="kv">Einbaulage <b id="geo-L">Standard</b></div>
         <div class="kv">Status <b id="st-L">getrennt</b></div>
@@ -198,7 +198,7 @@ details>summary.muted{font-size:14px;padding:6px 0}
         <button class="small" id="wiz-L">Einrichten</button>
       </div>
       <div class="sensor">
-        <div class="top"><span class="dot" id="dot-R"></span>Rechts</div>
+        <div class="top"><span class="dot" id="dot-R"></span><span id="ttl-R">Rechts</span></div>
         <div class="kv">Gerät <b id="dev-R">–</b></div>
         <div class="kv">Einbaulage <b id="geo-R">Standard</b></div>
         <div class="kv">Status <b id="st-R">getrennt</b></div>
@@ -242,7 +242,7 @@ details>summary.muted{font-size:14px;padding:6px 0}
     </div>
     <div id="liveSkier" style="margin-top:6px"></div>
     <div style="margin-top:4px"><canvas id="live" height="90"></canvas></div>
-    <div class="legend"><span style="--c:var(--l)">Linkskurve</span><span style="--c:var(--r)">Rechtskurve</span><span>Live-Signal 20 s</span></div>
+    <div class="legend"><span style="--c:var(--l)" class="lgL">Linkskurve</span><span style="--c:var(--r)" class="lgR">Rechtskurve</span><span>Live-Signal 20 s</span></div>
   </section>
 
   <!-- Auswertung -->
@@ -253,12 +253,12 @@ details>summary.muted{font-size:14px;padding:6px 0}
     <div class="kt" id="sumKey"></div>
     <div id="sumSkier"></div>
     <div class="trackwrap"><canvas id="trackCv" height="150"></canvas><button class="small" id="trackBtn">↻ Abspielen</button></div>
-    <div class="legend"><span style="--c:var(--l)">Linkskurve</span><span style="--c:var(--r)">Rechtskurve</span><span style="--c:var(--muted)">flach = Kantenwechsel</span><span>orange Zahl = schwache Kurve</span></div>
+    <div class="legend"><span style="--c:var(--l)" class="lgL">Linkskurve</span><span style="--c:var(--r)" class="lgR">Rechtskurve</span><span style="--c:var(--muted)">flach = Kantenwechsel</span><span>orange Zahl = schwache Kurve</span></div>
     <div id="sumFocus"></div>
     <details id="sumDet" style="margin-top:12px"><summary class="muted">▸ Score-Aufschlüsselung, Kurvenverlauf &amp; alle Werte</summary>
       <div class="comp" id="sumComp" style="margin-top:10px"></div>
       <div style="margin-top:12px"><canvas id="chart" height="150"></canvas></div>
-      <div class="legend"><span style="--c:var(--l)">Linkskurve</span><span style="--c:var(--r)">Rechtskurve</span><span>Punkte = Kurvenscheitel</span></div>
+      <div class="legend"><span style="--c:var(--l)" class="lgL">Linkskurve</span><span style="--c:var(--r)" class="lgR">Rechtskurve</span><span>Punkte = Kurvenscheitel</span></div>
       <div class="cmp" id="sumCmp"></div>
       <div class="stats" id="sumStats"></div>
       <p class="q" id="sumQ"></p>
@@ -301,6 +301,7 @@ details>summary.muted{font-size:14px;padding:6px 0}
     <div class="set"><div>Rechts: Richtung umkehren</div><input type="checkbox" id="setInvR"></div>
     <div class="set"><div>Alle Geräte in der Suche zeigen</div><input type="checkbox" id="setAll"></div>
     <div class="set"><div>Demo-Modus<small>Simulierte Sensoren und GPS</small></div><input type="checkbox" id="setDemo"></div>
+    <div class="set"><div>🏂 Snowboard-Modus<small>Ein Sensor am vorderen Boot · Frontside/Backside statt links/rechts · Snowboarder in der Darstellung</small></div><input type="checkbox" id="setBoard"></div>
     <div class="set"><div>Alle Daten löschen</div><button class="small danger" id="clearBtn">Löschen</button></div>
   </section>
 </main>
@@ -345,7 +346,7 @@ details>summary.muted{font-size:14px;padding:6px 0}
   <section class="card">
     <h2>Fortschritt über alle Tage</h2>
     <canvas id="chTrend" height="170"></canvas>
-    <div class="legend"><span style="--c:var(--accent)">Tages-Score</span><span style="--c:var(--r)">Kante P75 (°)</span><span style="--c:var(--ok)">Symmetrie (%)</span></div>
+    <div class="legend"><span style="--c:var(--accent)">Tages-Score</span><span style="--c:var(--r)">Kante P75 (°)</span><span style="--c:var(--ok)">Symmetrie / Balance (%)</span></div>
   </section>
 
   <section class="card">
@@ -427,9 +428,29 @@ const BAT = [[3.96, 100], [3.93, 90], [3.87, 75], [3.82, 60], [3.79, 50], [3.77,
 const batPct = v => { for (const [u, p] of BAT) if (v >= u) return p; return 0; };
 
 const settings = Object.assign(
-  { rate: 50, showAll: false, thr: 8, autoExport: false, gps: true, wake: true, demo: !navigator.bluetooth, autoPause: true, climbM: 25, folder: "iCloud Drive/Ski" },
+  { rate: 50, showAll: false, thr: 8, autoExport: false, gps: true, wake: true, demo: !navigator.bluetooth, autoPause: true, climbM: 25, folder: "iCloud Drive/Ski", board: false },
   load("skisense.settings", {})
 );
+
+/* ---------- Sportart: Ski oder Snowboard ---------- */
+const sportNow = () => settings.board ? "board" : "ski";
+const isBoard = x => (x && typeof x === "object" ? x.sport : x) === "board";
+const TXT = {
+  ski: { L: "Linkskurve", R: "Rechtskurve", sL: "links", sR: "rechts", sym: "Symmetrie", par: "Ski-Unterschied" },
+  board: { L: "Backside (Ferse)", R: "Frontside (Zehen)", sL: "Backside", sR: "Frontside", sym: "Balance F/B", par: "–" }
+};
+const T = sp => TXT[sp === "board" ? "board" : "ski"];
+const sideName = (dir, sp) => dir > 0 ? T(sp).sR : T(sp).sL;
+function applySportLabels() {
+  const t = T(sportNow());
+  document.querySelectorAll(".lgL").forEach(e => e.textContent = t.L);
+  document.querySelectorAll(".lgR").forEach(e => e.textContent = t.R);
+  const b = settings.board;
+  $("#ttl-L").textContent = b ? "Board-Sensor" : "Links";
+  $("#dot-R").closest(".sensor").classList.toggle("hidden", b);
+  document.querySelector(".sensors").style.gridTemplateColumns = b ? "1fr" : "";
+  document.documentElement.dataset.sport = sportNow();
+}
 
 /* ---------- Log ---------- */
 const logLines = [];
@@ -846,7 +867,7 @@ function analyze(run, opt = {}) {
     pts: sm, turns: T, n: T.length, nL: L.length, nR: R.length, avgL, avgR, max: T.length ? Math.max(...peaks) : 0,
     rhythm: mi || null, cv, par: par.length ? avg(par) : null, gmax: T.length ? Math.max(...T.map(x => x.g)) : 0, dur: (t1 - t0) / 1000,
     p75, streu, flat, t70, load, rad: rads.length ? quant(rads, 0.5) : null, symD, sc,
-    score: T.length >= 6 && scv.length >= 4 ? Math.round(avg(scv)) : null, cover: pts.length ? pts.filter(q => q).length / pts.length : 0
+    score: T.length >= 6 && scv.length >= 4 ? Math.round(avg(scv)) : null, cover: pts.length ? pts.filter(q => q).length / pts.length : 0, sport: run.sport || sportNow()
   }, gpsRun(g, t0, t1));
 }
 const DRILLS = {
@@ -880,11 +901,45 @@ const DRILLS = {
     uebung: "Außenski-Fahren: Innenski kurz anheben und Druck spüren. Dann Girlanden mit bewusstem Druckaufbau bis zur Falllinie.",
     ziel: "Druck-Index ≥ 90 %" })
 };
+const DRILLS_BOARD = {
+  kante: m => ({ titel: "Mehr Kante aufbauen", befund: `Deine stärksten Turns (P75) liegen bei ${fmt(m.p75, 0)}° Kantwinkel.`,
+    warum: "Mehr Kante heißt sauberer Carve statt Rutschen – das Board hält und beschleunigt aus dem Turn.",
+    uebung: "Carving-Linien auf flacher, breiter Piste: Board früh auf die Kante, Knie und Sprunggelenke tief beugen, Hüfte über die Kante schieben – nur ein schmaler Strich im Schnee.",
+    ziel: `Kante P75 ≥ ${Math.round((m.p75 || 30) + 4)}°` }),
+  sym: m => { const w = m.avgL < m.avgR ? "Backside" : "Frontside"; return { titel: `${w}-Turns angleichen`,
+    befund: `${w}-Turns ${fmt(Math.abs(m.avgL - m.avgR), 0)}° flacher (Backside ${fmt(m.avgL, 0)}° / Frontside ${fmt(m.avgR, 0)}°).`,
+    warum: "Fast jeder Rider hat eine Lieblingskante. Die schwächere entscheidet, wie schnell und sicher du im steilen Gelände bist.",
+    uebung: w === "Backside" ? "Fersenkanten-Girlanden: Knie nach außen, Schultern parallel zum Board, Blick in Fahrtrichtung, Hüfte tief über die Fersenkante – nicht ins Sitzen fallen."
+      : "Zehenkanten-Girlanden: Knie Richtung Schnee, Hüfte nach vorn über die Zehenkante, Oberkörper aufrecht – nicht abknicken.",
+    ziel: "Unterschied F/B < 4°" }; },
+  timing: m => ({ titel: "Früher aufkanten", befund: `Du erreichst 70 % deines Kantwinkels erst nach ${fmt((m.t70 || 0) * 100, 0)} % des Turns.`,
+    warum: "Kante vor der Falllinie = Druck oben im Turn, weniger Rutschen unten.",
+    uebung: "Kantenwechsel direkt nach dem Turn-Ende einleiten, Kante sofort laden. Übung: halbe Turns von der Falllinie bergwärts, dann Turn-Ansatz früher setzen.",
+    ziel: "Kantenaufbau < 35 %" }),
+  wechsel: m => ({ titel: "Schneller Kantenwechsel", befund: `Zwischen zwei Turns stehst du ${fmt(m.flat, 2)} s flach auf dem Board.`,
+    warum: "Lange Flachphasen machen das Board unruhig und kosten Tempo.",
+    uebung: "Cross-through: Beine aktiv strecken und beugen, Board unter dem ruhigen Oberkörper von Kante zu Kante kippen. Dazu kurze Turns im Takt.",
+    ziel: "Kantenwechsel < 0,3 s" }),
+  konstanz: m => ({ titel: "Gleichmäßigere Turns", befund: `Deine Kantwinkel schwanken um ${fmt((m.streu || 0) * 100, 0)} % von Turn zu Turn.`,
+    warum: "Gleiche Turns sind die Basis für mehr Tempo und Kontrolle.",
+    uebung: "Korridor-Riding: 10 gleiche Turns zwischen zwei Pistenmarkierungen, gleicher Radius, gleiche Kante.",
+    ziel: "Streuung < 15 %" }),
+  rhythmus: m => ({ titel: "Rhythmus stabilisieren", befund: `Dein Turn-Takt (Ø ${fmt(m.rhythm, 1)} s) schwankt um ${fmt((m.cv || 0) * 100, 0)} %.`,
+    warum: "Ein fester Takt macht die Bewegung automatisch und gibt Reserven.",
+    uebung: "Takt-Riding mit Musik oder Takt-Trainer auf gleichmäßigem Hang, erst mittlere, dann kurze Radien.",
+    ziel: "Taktschwankung < 20 %" }),
+  druck: m => ({ titel: "In die Kante drücken", befund: `Belastung im Scheitel nur ${fmt((m.load || 0) * 100, 0)} % dessen, was dein Kantwinkel erwarten lässt.`,
+    warum: "Reinlegen ohne Druck lässt das Board ausbrechen – Druck kommt aus gebeugten Beinen, nicht aus Schräglage.",
+    uebung: "Tief gehen: Knie und Sprunggelenke beugen, Gewicht zentral über die Kante, im Scheitel aktiv „in den Schnee drücken“.",
+    ziel: "Druck-Index ≥ 90 %" })
+};
+const compName = (k, sp) => k === "sym" ? T(sp).sym : COMP.find(c => c[0] === k)[1];
 function coach(m) {
   if (m.score == null || !m.sc) return { key: null, befund: "Zu wenige saubere Fahrschwünge für eine Bewertung (mind. 6). Längere Abfahrt fahren oder Kurvenschwelle senken." };
   const e = COMP.map(([k]) => [k, m.sc[k]]).filter(x => x[1] != null).sort((a, b) => a[1] - b[1]);
   const weak = e[0], strong = e[e.length - 1];
-  return Object.assign({ key: weak[0], staerke: strong[1] >= 70 ? COMP.find(c => c[0] === strong[0])[1] : null }, DRILLS[weak[0]](m));
+  const lib = isBoard(m) ? DRILLS_BOARD : DRILLS;
+  return Object.assign({ key: weak[0], staerke: strong[1] >= 70 ? compName(strong[0], m.sport) : null }, lib[weak[0]](m));
 }
 
 /* ---------- Speicher ---------- */
@@ -969,7 +1024,7 @@ const recorder = {
   stopManual() { this.finishRun(Date.now(), true); gps.stop(); keepAwake(false); },
   startRun(withPre) {
     const now = Date.now();
-    const run = { id: now, start: now, end: null, samples: { L: [], R: [] }, gps: [], auto: this.day,
+    const run = { id: now, start: now, end: null, samples: { L: [], R: [] }, gps: [], auto: this.day, sport: sportNow(),
       geo: { L: Object.assign({}, links.L.geo), R: Object.assign({}, links.R.geo) } };
     if (withPre) {
       for (const k of ["L", "R"]) run.samples[k] = this.pre[k].slice();
@@ -1034,7 +1089,7 @@ const recorder = {
 
 function buildMeta(run, m, nr) {
   const c = coach(m), r1 = v => v == null ? null : +v.toFixed(3);
-  return { id: run.id, nr, start: run.start, end: run.end || Date.now(), n: m.n, nL: m.nL, nR: m.nR, avgL: m.avgL, avgR: m.avgR, max: m.max,
+  return { id: run.id, nr, sport: run.sport || sportNow(), start: run.start, end: run.end || Date.now(), n: m.n, nL: m.nL, nR: m.nR, avgL: m.avgL, avgR: m.avgR, max: m.max,
     rhythm: m.rhythm, cv: m.cv, par: m.par, gmax: m.gmax, dur: m.dur, dist: m.dist, vmax: m.vmax, vavg: m.vavg, hm: m.hm,
     altTop: m.altTop, altBottom: m.altBottom, slope: m.slope,
     p75: m.p75, streu: r1(m.streu), flat: r1(m.flat), t70: r1(m.t70), load: r1(m.load), rad: m.rad, symD: r1(m.symD), sc: m.sc, score: m.score, cover: r1(m.cover),
@@ -1056,6 +1111,7 @@ function runCSV(run) {
   rows.sort((a, b) => a[0] - b[0]);
   return head + "\n" + rows.map(r => [((r[0] - run.start) / 1000).toFixed(3), ...r.slice(1)].join(",")).join("\n");
 }
+const daySport = R => R.length && R.filter(r => r.sport === "board").length > R.length / 2 ? "board" : "ski";
 const turnObj = (nr, t) => ({ run: nr, t: t[0], dir: t[1], peak: t[2], l: t[3], r: t[4], g: t[5], dur: t[6], spd: t[7], alt: t[8],
   t70: t[9] ?? null, flat: t[10] ?? null, load: t[11] ?? null, rad: t[12] ?? null });
 // Tagesmodell aus dem iPhone-Speicher (synchron, damit iOS das Teilen erlaubt)
@@ -1067,19 +1123,19 @@ function localDay(k, track) {
   }
   const turns = [];
   for (const r of R) for (const t of (r.turns || [])) turns.push(turnObj(r.nr, t));
-  return { key: k, src: "iPhone", runs: R, turns, gps: track || [] };
+  return { key: k, src: "iPhone", runs: R, turns, gps: track || [], sport: daySport(R) };
 }
 const SC_COLS = [["kante", "s_kante"], ["sym", "s_symmetrie"], ["timing", "s_aufbau"], ["wechsel", "s_wechsel"], ["konstanz", "s_konstanz"], ["rhythmus", "s_rhythmus"], ["druck", "s_druck"]];
 function dayCSV(d) {
   const f = (v, n = 1) => v == null || isNaN(v) ? "" : Number(v).toFixed(n);
-  const out = [`# SkiSense Tagesexport,version=4,datum=${d.key}`, "# ABFAHRTEN",
+  const out = [`# SkiSense Tagesexport,version=5,datum=${d.key},sport=${d.sport || "ski"}`, "# ABFAHRTEN",
     "nr,start,ende,dauer_s,kurven,linkskurven,rechtskurven,kw_links,kw_rechts,kw_max,rhythmus_s,gleichmaessigkeit_pct,ski_diff,max_g,strecke_m,hm_ab,hoehe_start_m,hoehe_ende_m,vmax_kmh,vavg_kmh,gefaelle_pct,"
-    + "score," + SC_COLS.map(c => c[1]).join(",") + ",kw_p75,streuung_pct,wechsel_s,aufbau_pct,druck_pct,radius_m,symmetrie_diff_pct,datenqualitaet_pct,fokus"];
+    + "score," + SC_COLS.map(c => c[1]).join(",") + ",kw_p75,streuung_pct,wechsel_s,aufbau_pct,druck_pct,radius_m,symmetrie_diff_pct,datenqualitaet_pct,fokus,sport"];
   for (const r of d.runs) out.push([r.nr, new Date(r.start).toISOString(), new Date(r.end).toISOString(), f(r.dur, 0), r.n, r.nL, r.nR, f(r.avgL), f(r.avgR), f(r.max),
     f(r.rhythm, 2), r.cv == null ? "" : f(Math.max(0, 1 - r.cv) * 100, 0), f(r.par), f(r.gmax, 2), f(r.dist, 0), f(r.hm, 0), f(r.altTop, 0), f(r.altBottom, 0), f(r.vmax), f(r.vavg), f(r.slope, 0),
     f(r.score, 0), ...SC_COLS.map(c => f(r.sc ? r.sc[c[0]] : null, 0)), f(r.p75), f(r.streu == null ? null : r.streu * 100, 0), f(r.flat, 2),
     f(r.t70 == null ? null : r.t70 * 100, 0), f(r.load == null ? null : r.load * 100, 0), f(r.rad, 0), f(r.symD == null ? null : r.symD * 100, 0),
-    f(r.cover == null ? null : r.cover * 100, 0), r.coach && r.coach.key ? r.coach.key : ""].join(","));
+    f(r.cover == null ? null : r.cover * 100, 0), r.coach && r.coach.key ? r.coach.key : "", r.sport || "ski"].join(","));
   out.push("# KURVEN", "abfahrt,zeit_s,richtung,kantwinkel,kw_l,kw_r,max_g,dauer_s,tempo_kmh,hoehe_m,aufbau_pct,wechsel_s,druck_pct,radius_m");
   for (const t of d.turns) out.push([t.run, f(t.t, 2), t.dir > 0 ? "R" : "L", f(t.peak), f(t.l), f(t.r), f(t.g, 2), f(t.dur, 2), f(t.spd), f(t.alt, 0),
     f(t.t70 == null ? null : t.t70 * 100, 0), f(t.flat, 2), f(t.load == null ? null : t.load * 100, 0), f(t.rad, 0)].join(","));
@@ -1319,7 +1375,7 @@ const trackPlayer = {
     }
     const t = this.seq[Math.min(head.i, this.seq.length - 1)];
     ctx.fillStyle = css("--text"); ctx.font = "700 13px -apple-system,system-ui";
-    ctx.fillText(fit ? `${this.seq.length} Kurven` : `Kurve ${head.i + 1}/${this.seq.length} · ${t.dir > 0 ? "rechts" : "links"} ${Math.round(t.peak)}°`, 10, 18);
+    ctx.fillText(fit ? `${this.seq.length} Kurven` : `${this.sport === "board" ? "Turn" : "Kurve"} ${head.i + 1}/${this.seq.length} · ${sideName(t.dir, this.sport)} ${Math.round(t.peak)}°`, 10, 18);
   }
 };
 
@@ -1340,7 +1396,7 @@ function drillViz(key, m) {
   if (key === "kante" || key === "sym") return ""; // Skifahrer oben zeigt Ist und Ziel
   if (key === "druck") {
     const a = Math.min(m.p75 || 30, 45);
-    return skierSVG({ mode: "static", a, press: true, slope: slopeDeg(m), label: `Druck ${fmt((m.load || 0) * 100, 0)} % → Ziel 90 %` }) + `<p class="q" style="margin:0">Orange Pfeil: Gewicht auf den Außenski · Innenski leicht</p>`;
+    return skierSVG({ mode: "static", a, press: true, board: isBoard(m), label: `Druck ${fmt((m.load || 0) * 100, 0)} % → Ziel 90 %` }) + `<p class="q" style="margin:0">${isBoard(m) ? "Orange Pfeil: Druck über der Kante aus gebeugten Beinen" : "Orange Pfeil: Gewicht auf den Außenski · Innenski leicht"}</p>`;
   }
   if (key === "timing") {
     const curve = t70 => { const a = Math.max(0.08, t70 / 0.494), pts = [];
@@ -1462,9 +1518,29 @@ function skierBody(p, ghost, press, jacketC) {
       ${ghost ? "" : `<rect x="-12" y="-178" width="24" height="7" rx="3.5" fill="var(--accent)" opacity=".9"/>`}
     </g></g>`;
 }
+function boardBody(p, ghost, press, jacketC) {
+  const g = ghost ? 'fill="none" stroke="var(--ok)" stroke-width="2" stroke-dasharray="5 4"' : null;
+  const F = c => g || `fill="${c}"`;
+  const PL = (pts, w, c, op = 1) => ghost
+    ? `<polyline points="${pts}" fill="none" stroke="var(--ok)" stroke-width="2" stroke-dasharray="5 4"/>`
+    : `<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`;
+  const pants = "#2b2f36", jacket = jacketC || "var(--accent)";
+  return `<g id="${p}low">
+    <rect x="-40" y="-7" width="80" height="7" rx="3.5" ${F("var(--r)")}/>
+    <rect x="-16" y="-24" width="32" height="17" rx="5" ${F(pants)}/>
+    ${PL("-5,-22 10,-52 -8,-88", 13, pants, .75)}${PL("5,-22 21,-54 2,-90", 14, pants)}
+    <rect x="-15" y="-100" width="28" height="16" rx="7" ${F(pants)}/>
+    ${press && !ghost ? `<g class="press" style="fill:var(--warn)"><rect x="25" y="-72" width="10" height="34" rx="3"/><polygon points="18,-40 42,-40 30,-22"/></g>` : ""}
+    <g id="${p}up">
+      <path d="M-15,-94 L13,-94 L15,-148 Q0,-158 -17,-146 Z" ${F(jacket)}/>
+      ${PL("9,-142 30,-126 50,-116", 9, jacket)}${PL("-12,-142 -31,-126 -48,-120", 9, jacket)}
+      <circle cx="2" cy="-170" r="15" ${F(ghost ? "none" : "#2b2f36")}/>
+      ${ghost ? "" : `<rect x="8" y="-176" width="11" height="8" rx="3" fill="var(--accent)"/>`}
+    </g></g>`;
+}
 function skierSVG(o) {
   const id = "sk" + Math.random().toString(36).slice(2, 8);
-  const slope = Math.max(4, Math.min(30, o.slope == null ? 15 : o.slope));
+  const slope = 0, body = o.board ? boardBody : skierBody; // Hang bewusst flach: reine Rückansicht
   return `<svg class="viz skier" id="${id}" viewBox="0 0 320 240" data-skier='${JSON.stringify(Object.assign({}, o, { slope, id }))}' role="img" aria-label="Skifahrer im Hang mit Kantwinkel">
     <polygon points="0,150 60,70 105,118 165,40 230,112 270,80 320,130 320,240 0,240" fill="var(--chip)" opacity=".7"/>
     <polygon points="165,40 150,60 172,58 182,66" fill="var(--card)" opacity=".8"/>
@@ -1473,15 +1549,15 @@ function skierSVG(o) {
       <line x1="-520" y1="0" x2="520" y2="0" stroke="var(--line)" stroke-width="2"/>
       <g transform="scale(.82)">
         <g id="${id}spray"></g>
-        ${o.goal != null ? `<g id="${id}g" opacity=".85">${skierBody(id + "g", true)}</g>` : ""}
-        ${skierBody(id, false, o.press, o.color)}
+        ${o.goal != null ? `<g id="${id}g" opacity=".85">${body(id + "g", true)}</g>` : ""}
+        ${body(id, false, o.press, o.color)}
         <path id="${id}arc" fill="none" stroke="var(--text)" stroke-width="2.5"/>
         <text id="${id}at" style="font:800 17px -apple-system,system-ui;fill:var(--text)" text-anchor="middle"></text>
       </g>
     </g>
     <text x="12" y="22" style="font:700 14px -apple-system,system-ui;fill:var(--text)" id="${id}t1">${o.label || ""}</text>
-    ${o.goal != null ? `<text x="308" y="22" text-anchor="end" style="font:700 14px -apple-system,system-ui;fill:var(--ok)">${o.goalLabel || `Ziel ${Math.round(o.goal)}°`}</text>` : ""}
-    <text x="308" y="232" text-anchor="end" style="font:600 11px -apple-system,system-ui;fill:var(--muted)">Hang ${Math.round(slope)}° · Ansicht von hinten</text>
+    ${o.goal != null ? `<text x="12" y="42" style="font:700 13px -apple-system,system-ui;fill:var(--ok)">${o.goalLabel || `Ziel ${Math.round(o.goal)}°`}</text>` : ""}
+    <text x="308" y="232" text-anchor="end" style="font:600 11px -apple-system,system-ui;fill:var(--muted)">${o.board ? "Blick entlang des Boards · Zehenkante rechts" : "Ansicht von hinten"}</text>
   </svg>`;
 }
 const skiers = new Set();
@@ -1497,12 +1573,12 @@ function initSkiers(root) {
   if (!skierLoop.on) { skierLoop.on = true; requestAnimationFrame(skierLoop); }
 }
 function poseSkier(sk, phi, now) {
-  const o = sk.o, px = phi >= 0 ? 32 : -32, s = phi >= 0 ? 1 : -1, a = Math.abs(phi);
+  const o = sk.o, hw = o.board ? 40 : 32, px = phi >= 0 ? hw : -hw, s = phi >= 0 ? 1 : -1, a = Math.abs(phi), ang = o.board ? 0.35 : 0.55;
   sk.low.setAttribute("transform", `rotate(${phi.toFixed(2)} ${px} 0)`);
-  sk.up.setAttribute("transform", `rotate(${(-phi * 0.55).toFixed(2)} 0 -98)`); // Angulation: Oberkörper aufrechter
+  sk.up.setAttribute("transform", `rotate(${(-phi * ang).toFixed(2)} 0 -96)`); // Angulation: Oberkörper aufrechter
   if (sk.glow && o.goal != null) {
-    const gp = s * o.goal, gpx = gp >= 0 ? 32 : -32;
-    sk.glow.setAttribute("transform", `rotate(${gp.toFixed(2)} ${gpx} 0)`); sk.gup.setAttribute("transform", `rotate(${(-gp * 0.55).toFixed(2)} 0 -98)`);
+    const gp = s * o.goal, gpx = gp >= 0 ? hw : -hw;
+    sk.glow.setAttribute("transform", `rotate(${gp.toFixed(2)} ${gpx} 0)`); sk.gup.setAttribute("transform", `rotate(${(-gp * ang).toFixed(2)} 0 -96)`);
   }
   // Winkelbogen zwischen Schnee und Skibelag
   const R = 70, a0 = phi >= 0 ? 180 : 0, a1 = a0 + (phi >= 0 ? a : -a), r = d => d * RAD;
@@ -1511,7 +1587,7 @@ function poseSkier(sk, phi, now) {
   const am = r((a0 + a1) / 2);
   sk.at.setAttribute("x", (px + (R + 20) * Math.cos(am)).toFixed(1)); sk.at.setAttribute("y", (Math.min(-6, (R + 20) * Math.sin(am)) + 6).toFixed(1));
   sk.at.textContent = a < 1 ? "" : `${Math.round(a)}°`;
-  if (o.mode === "live" && sk.t1) sk.t1.textContent = o.get() == null ? "Kein Sensorsignal" : `Kante jetzt ${Math.round(a)}°`;
+  if (o.mode === "live" && sk.t1) sk.t1.textContent = o.get() == null ? "Kein Sensorsignal" : `Kante jetzt ${Math.round(a)}°${a >= 3 ? " · " + sideName(phi, o.board ? "board" : "ski") : ""}`;
   // Schneespray an der Innenkante bei viel Kante
   if (!reduced() && a > 22 && now - sk.last > 45) {
     sk.last = now;
@@ -1560,7 +1636,7 @@ function showSummary(meta, m) {
   if (st >= 2) lines.push(`<p class="pop" style="animation-delay:.9s">🔥 Serie: ${st}× in Folge besser</p>`);
   const fk = pv && pv.coach && pv.coach.key;
   if (fk && meta.sc && pv.sc && meta.sc[fk] != null && pv.sc[fk] != null) {
-    const dd = meta.sc[fk] - pv.sc[fk], lb = COMP.find(c => c[0] === fk)[1];
+    const dd = meta.sc[fk] - pv.sc[fk], lb = compName(fk, meta.sport);
     lines.push(dd >= 10 ? `<p class="pop up" style="animation-delay:1.1s">🎯 Fokus umgesetzt: ${lb} +${dd}</p>` : dd > 0 ? `<p>🎯 Fokus ${lb}: +${dd} – dranbleiben</p>` : `<p class="q">🎯 Fokus ${lb}: noch nicht umgesetzt (${dd})</p>`);
   }
   if (meta.records && meta.records.length) lines.push(`<p class="pop" style="animation-delay:1.3s">🏆 Rekord: ${esc(meta.records.join(", "))}</p>`);
@@ -1571,7 +1647,7 @@ function showSummary(meta, m) {
   const tile = (v, k, dl) => `<div class="stat"><div class="v">${v}</div><div class="k">${k} ${dl || ""}</div></div>`;
   $("#sumKey").innerHTML =
     tile(fmt(meta.p75, 0, "°"), "Kante P75", d("p75", true, 0, "°")) +
-    tile(symP == null ? "–" : `${symP.toFixed(0)}<small>%</small>`, "Symmetrie", pv && pv.symD != null && symP != null ? arrow(symP - (100 - pv.symD * 100)) : "") +
+    tile(symP == null ? "–" : `${symP.toFixed(0)}<small>%</small>`, T(meta.sport).sym, pv && pv.symD != null && symP != null ? arrow(symP - (100 - pv.symD * 100)) : "") +
     tile(meta.flat == null ? "–" : `${meta.flat.toFixed(2)}<small>s</small>`, "Kantenwechsel", d("flat", false, 2)) +
     tile(meta.rad == null ? "–" : `${meta.rad.toFixed(0)}<small>m</small>`, radClass(meta.rad), "");
   const c = meta.coach || {};
@@ -1580,10 +1656,10 @@ function showSummary(meta, m) {
     : `<div class="tip">${esc(c.befund || (meta.tips || [])[0] || "")}</div>`;
   initSkiers($("#sumFocus"));
   const sc = meta.sc || {};
-  $("#sumComp").innerHTML = COMP.map(([k, lb]) => `<span>${lb}</span><div class="track"><i style="width:${sc[k] || 0}%;background:${scColor(sc[k])}"></i></div><b>${sc[k] == null ? "–" : sc[k]}</b>`).join("");
+  $("#sumComp").innerHTML = COMP.map(([k]) => `<span>${compName(k, meta.sport)}</span><div class="track"><i style="width:${sc[k] || 0}%;background:${scColor(sc[k])}"></i></div><b>${sc[k] == null ? "–" : sc[k]}</b>`).join("");
   const mx = Math.max(meta.avgL, meta.avgR, 1);
-  $("#sumCmp").innerHTML = `<span>Ø links</span><div class="track"><i style="width:${meta.avgL / mx * 100}%;background:var(--l)"></i></div><b>${fmt(meta.avgL, 0, "°")}</b>`
-    + `<span>Ø rechts</span><div class="track"><i style="width:${meta.avgR / mx * 100}%;background:var(--r)"></i></div><b>${fmt(meta.avgR, 0, "°")}</b>`;
+  $("#sumCmp").innerHTML = `<span>Ø ${T(meta.sport).sL}</span><div class="track"><i style="width:${meta.avgL / mx * 100}%;background:var(--l)"></i></div><b>${fmt(meta.avgL, 0, "°")}</b>`
+    + `<span>Ø ${T(meta.sport).sR}</span><div class="track"><i style="width:${meta.avgR / mx * 100}%;background:var(--r)"></i></div><b>${fmt(meta.avgR, 0, "°")}</b>`;
   const pc = v => v == null ? "–" : `${(v * 100).toFixed(0)}<small>%</small>`;
   $("#sumStats").innerHTML = stat(fmt(meta.max, 0, "°"), "Max. Kante") + stat(pc(meta.t70), "Kantenaufbau") + stat(pc(meta.load), "Druck-Index")
     + stat(pc(meta.streu), "Streuung") + stat(meta.rhythm ? `${meta.rhythm.toFixed(1)}<small>s</small>` : "–", "Takt") + stat(meta.par == null ? "–" : `${meta.par.toFixed(0)}°`, "Ski-Unterschied")
@@ -1594,12 +1670,12 @@ function showSummary(meta, m) {
   drawSumChart = null;
   if (m) draw(m); else getRaw(meta.id).then(raw => { if (raw && currentSummary === meta) draw(analyze(raw)); });
   const hero = { mode: "swing", l: meta.avgL || meta.p75 || 20, r: meta.avgR || meta.p75 || 20, slope: slopeDeg(meta), period: meta.rhythm ? meta.rhythm * 2 : 2.8,
-    label: `So stehst du im Hang · L ${fmt(meta.avgL, 0)}° / R ${fmt(meta.avgR, 0)}°` };
+    board: isBoard(meta), label: isBoard(meta) ? `So steht dein Board · B ${fmt(meta.avgL, 0)}° / F ${fmt(meta.avgR, 0)}°` : `So stehst du · L ${fmt(meta.avgL, 0)}° / R ${fmt(meta.avgR, 0)}°` };
   if (c.key === "kante") { hero.goal = Math.round((meta.p75 || 30) + 4); hero.l = hero.r = meta.p75 || 30; hero.label = `Deine Kante P75 ${fmt(meta.p75, 0)}°`; }
   if (c.key === "sym") { hero.goal = Math.round(Math.max(meta.avgL || 0, meta.avgR || 0)); hero.goalLabel = `Ziel beidseitig ${hero.goal}°`; }
   $("#sumSkier").innerHTML = (meta.avgL || meta.avgR) ? skierSVG(hero) + (hero.goal != null ? `<p class="q" style="margin:0">Gestrichelt grün: so sieht dein Ziel aus.</p>` : "") : "";
   initSkiers($("#sumCard"));
-  growBars($("#sumCard")); trackPlayer.play($("#trackCv"), meta.turns || []);
+  growBars($("#sumCard")); trackPlayer.sport = meta.sport; trackPlayer.play($("#trackCv"), meta.turns || []);
   renderDayFocus();
 }
 function renderDayFocus() {
@@ -1624,7 +1700,7 @@ function renderRuns() {
   $("#runs").innerHTML = list.slice().reverse().map(r => `<div class="run">
     <div class="n">${r.nr}</div>
     <div style="font-size:20px;font-weight:800;width:38px;text-align:center;color:${scColor(r.score)}">${r.score ?? "–"}</div>
-    <div class="m"><b>${r.n} Kurven</b> · ${mmss(r.dur)} · ${fmt(r.hm, 0, " Hm")}<br><span class="muted">${tstr(r.start)} · P75 ${fmt(r.p75, 0, "°")} · ${r.coach && r.coach.key ? "Fokus: " + esc(COMP.find(c => c[0] === r.coach.key)[1]) : ""}</span></div>
+    <div class="m"><b>${isBoard(r) ? "🏂 " + r.n + " Turns" : r.n + " Kurven"}</b> · ${mmss(r.dur)} · ${fmt(r.hm, 0, " Hm")}<br><span class="muted">${tstr(r.start)} · P75 ${fmt(r.p75, 0, "°")} · ${r.coach && r.coach.key ? "Fokus: " + esc(compName(r.coach.key, r.sport)) : ""}</span></div>
     <button class="small" data-show="${r.id}">Ansehen</button><button class="small" data-del="${r.id}" aria-label="Abfahrt löschen">🗑</button></div>`).join("");
   renderDayFocus();
 }
@@ -1663,14 +1739,14 @@ function render() {
     : !gl ? "GPS sucht Position …"
     : `GPS ±<b>${fmt(gl[5], 0)} m</b> · Höhe <b>${fmt(gl[3], 0)} m</b> (±${fmt(gl[6], 0)}) · <b>${gl[4] == null ? "–" : (gl[4] * 3.6).toFixed(0)} km/h</b> · vor ${gAge.toFixed(0)} s`;
   if (gps.on && gAge != null && gAge > 15) warn.push(`GPS: keine Position seit ${gAge.toFixed(0)} s – Lift-Erkennung eingeschränkt`);
-  $("#sensSum").textContent = ["L", "R"].map(k => { const l = links[k]; return `${k} ${l.state === "connected" ? "●" + (l.battery != null ? " " + batPct(l.battery) + "%" : "") : "–"}`; }).join(" · ") + (gps.on ? ` · GPS ${gl && gAge < 10 ? "±" + fmt(gl[5], 0) + " m" : "sucht"}` : "");
+  $("#sensSum").textContent = (settings.board ? ["L"] : ["L", "R"]).map(k => { const l = links[k]; return `${k} ${l.state === "connected" ? "●" + (l.battery != null ? " " + batPct(l.battery) + "%" : "") : "–"}`; }).join(" · ") + (gps.on ? ` · GPS ${gl && gAge < 10 ? "±" + fmt(gl[5], 0) + " m" : "sucht"}` : "");
   const hb = $("#bannerHealth"); hb.classList.toggle("hidden", !warn.length); hb.textContent = "⚠︎ " + warn.join(" · ");
   // Kopfzeile & Knopf
   const pill = $("#pill"), auto = settings.autoPause;
   if (recorder.day && recorder.state === "lift") { pill.className = "pill lift"; pill.textContent = "⏸ Lift"; }
   else if (recorder.run) { pill.className = "pill rec"; pill.textContent = `● ${mmss((now - recorder.run.start) / 1000)}`; }
   else if (warn.length) { pill.className = "pill warn"; pill.textContent = "Prüfen"; }
-  else { pill.className = "pill " + (connected === 2 ? "ok" : ""); pill.textContent = connected === 2 ? "Bereit" : `${connected}/2 Sensoren`; }
+  else { const need = settings.board ? 1 : 2, c2 = settings.board ? (links.L.state === "connected" ? 1 : 0) : connected; pill.className = "pill " + (c2 >= need ? "ok" : ""); pill.textContent = c2 >= need ? (settings.board ? "🏂 Bereit" : "Bereit") : `${c2}/${need} Sensor${need > 1 ? "en" : ""}`; }
   const rb = $("#runBtn"), busy = recorder.day || recorder.run;
   rb.textContent = recorder.day ? "■ Skitag beenden" : recorder.run ? "■ Abfahrt beenden" : auto ? "▶ Skitag starten" : "▶ Abfahrt starten";
   rb.className = busy ? "danger" : "primary";
@@ -1711,7 +1787,7 @@ const dash = {
     if (!this.sel.length) this.sel = keys.slice(0, 2);
     $("#dayChips").innerHTML = keys.length ? keys.map(k => {
       const i = this.sel.indexOf(k);
-      return `<button class="chip ${i >= 0 ? "on" : ""}" style="--c:var(${i >= 0 ? DAYC[i] : "--accent"})" data-day="${k}">${dayLabel(k)}<small>${days[k].runs.length} Abf.${days[k].src === "Datei" ? " · Datei" : ""}</small></button>`;
+      return `<button class="chip ${i >= 0 ? "on" : ""}" style="--c:var(${i >= 0 ? DAYC[i] : "--accent"})" data-day="${k}">${days[k].sport === "board" ? "🏂 " : ""}${dayLabel(k)}<small>${days[k].runs.length} Abf.${days[k].src === "Datei" ? " · Datei" : ""}</small></button>`;
     }).join("") : '<span class="muted">Noch keine Skitage – fahr eine Abfahrt oder lade einen Tages-Log.</span>';
     $("#slopeChips").innerHTML = SLOPES.map(([k, lb]) => `<button class="chip ${this.slope === k ? "on" : ""}" style="--c:var(--accent)" data-slope="${k}">${lb}</button>`).join("");
     this.render(days);
@@ -1729,6 +1805,7 @@ const dash = {
   render(days) {
     const D = this.sel.map((k, i) => { const d = this.filtered(days[k]); return { d, full: days[k], c: css(DAYC[i]), cv: DAYC[i], st: dayStats(d) }; });
     const sw = x => `<span class="sw" style="--c:var(${x.cv})"></span>`;
+    const selSp = D.length && D.every(x => x.d.sport === "board") ? "board" : "ski", tx = T(selSp);
     // Tagesfazit
     const p = D[0];
     if (p && p.st.sc) {
@@ -1747,9 +1824,9 @@ const dash = {
     // Kennzahlen
     const rows = [["Tages-Score", "score", 0, "", 1], ["Abfahrten", "runs", 0, "", 0], ["Kurven", "turns", 0, "", 0], ["Aktive Zeit", "dur", "t", "", 0], ["Höhenmeter ↓", "hm", 0, "", 1],
       ["Strecke", "km", 1, " km", 1], ["Höchsttempo", "vmax", 0, " km/h", 1], ["Ø Tempo", "vavg", 0, " km/h", 1],
-      ["Kante P75", "p75", 0, "°", 1], ["Max. Kante", "max", 0, "°", 1], ["Ø links / rechts", "lr", "lr", "", 0], ["Symmetrie", "sym", 0, " %", 1],
+      ["Kante P75", "p75", 0, "°", 1], ["Max. Kante", "max", 0, "°", 1], [`Ø ${tx.sL} / ${tx.sR}`, "lr", "lr", "", 0], [tx.sym, "sym", 0, " %", 1],
       ["Kantenaufbau", "t70", 0, " %", -1], ["Kantenwechsel", "flat", 2, " s", -1], ["Druck-Index", "load", 0, " %", 1], ["Streuung", "streu", 0, " %", -1],
-      ["Takt pro Kurve", "rhythm", 1, " s", 0], ["Radius (Median)", "rad", 0, " m", 0], ["Ski-Unterschied", "par", 0, "°", -1], ["Kurven pro Minute", "tpm", 1, "", 0]];
+      ["Takt pro Kurve", "rhythm", 1, " s", 0], ["Radius (Median)", "rad", 0, " m", 0], ...(selSp === "board" ? [] : [["Ski-Unterschied", "par", 0, "°", -1]]), ["Kurven pro Minute", "tpm", 1, "", 0]];
     $("#kpiTbl").innerHTML = D.length ? `<tr><th></th>${D.map(x => `<th>${sw(x)}${dayLabel(x.d.key)}</th>`).join("")}</tr>`
       + rows.map(([lb, key, dg, u, better]) => {
         if (dg === "lr") return `<tr><td>${lb}</td>${D.map(x => `<td>${fmt(x.st.aL, 0)}° / ${fmt(x.st.aR, 0)}°</td>`).join("")}</tr>`;
@@ -1759,7 +1836,7 @@ const dash = {
       }).join("") : '<tr><td class="muted">Keinen Tag ausgewählt.</td></tr>';
     $("#slopeNote").textContent = this.slope === "alle" ? "Alle Abfahrten. Für faire Vergleiche nach Gelände filtern." : `Nur Abfahrten im Gelände „${SLOPES.find(s => s[0] === this.slope)[1]}“ (Ø-Gefälle aus GPS).`;
     // Score-Bereiche
-    $("#compBars").innerHTML = D.length ? COMP.map(([k, lb]) => `<div style="margin-bottom:8px"><div class="muted">${lb}</div>${D.map(x => {
+    $("#compBars").innerHTML = D.length ? COMP.map(([k]) => `<div style="margin-bottom:8px"><div class="muted">${compName(k, selSp)}</div>${D.map(x => {
       const v = x.st.sc ? x.st.sc[k] : null;
       return `<div class="comp" style="grid-template-columns:5.2em 1fr 2.5em;margin-top:3px"><span class="q">${sw(x)}${dayLabel(x.d.key)}</span><div class="track"><i style="width:${v || 0}%;background:var(${x.cv})"></i></div><b>${v == null ? "–" : Math.round(v)}</b></div>`;
     }).join("")}</div>`).join("") : '<span class="muted">Keinen Tag ausgewählt.</span>';
@@ -1775,9 +1852,9 @@ const dash = {
     drawScatter($("#chScatter"), D.map(x => ({ color: x.c, pts: x.d.turns.filter(t => t.spd != null && t.spd >= 8).map(t => ({ x: t.spd, y: t.peak })) })), { xu: "", yu: "°", empty: "Noch keine Kurven mit GPS-Tempo" });
     // Links/rechts
     const mx = Math.max(1, ...D.flatMap(x => [x.st.aL || 0, x.st.aR || 0]));
-    $("#lrBars").innerHTML = D.length ? D.map(x => `<div style="margin-bottom:10px"><div class="muted">${sw(x)}${dayLabel(x.d.key)} · Symmetrie ${fmt(x.st.sym, 0, " %")}</div>
-      <div class="cmp" style="margin-top:4px"><span>links</span><div class="track"><i style="width:${(x.st.aL || 0) / mx * 100}%;background:var(--l)"></i></div><b>${fmt(x.st.aL, 0, "°")}</b>
-      <span>rechts</span><div class="track"><i style="width:${(x.st.aR || 0) / mx * 100}%;background:var(--r)"></i></div><b>${fmt(x.st.aR, 0, "°")}</b></div></div>`).join("") : '<span class="muted">Keinen Tag ausgewählt.</span>';
+    $("#lrBars").innerHTML = D.length ? D.map(x => `<div style="margin-bottom:10px"><div class="muted">${sw(x)}${dayLabel(x.d.key)} · ${T(x.d.sport).sym} ${fmt(x.st.sym, 0, " %")}</div>
+      <div class="cmp" style="margin-top:4px"><span>${T(x.d.sport).sL}</span><div class="track"><i style="width:${(x.st.aL || 0) / mx * 100}%;background:var(--l)"></i></div><b>${fmt(x.st.aL, 0, "°")}</b>
+      <span>${T(x.d.sport).sR}</span><div class="track"><i style="width:${(x.st.aR || 0) / mx * 100}%;background:var(--r)"></i></div><b>${fmt(x.st.aR, 0, "°")}</b></div></div>`).join("") : '<span class="muted">Keinen Tag ausgewählt.</span>';
     // Verteilung
     drawLines($("#chDist"), D.map(x => {
       const b = Array(14).fill(0); for (const t of x.d.turns) b[Math.min(13, Math.floor(t.peak / 5))]++;
@@ -1798,7 +1875,7 @@ const dash = {
     // Duell
     if (D.length >= 2) {
       const a = D[0], b = D[1];
-      const cats = [["Tages-Score", "score", 0, 1], ["Kante P75", "p75", 0, 1], ["Symmetrie", "sym", 0, 1], ["Kantenaufbau", "t70", 0, -1], ["Kantenwechsel", "flat", 2, -1],
+      const cats = [["Tages-Score", "score", 0, 1], ["Kante P75", "p75", 0, 1], [tx.sym, "sym", 0, 1], ["Kantenaufbau", "t70", 0, -1], ["Kantenwechsel", "flat", 2, -1],
         ["Streuung", "streu", 0, -1], ["Druck-Index", "load", 0, 1], ["Höchsttempo", "vmax", 0, 1], ["Höhenmeter", "hm", 0, 1], ["Kurven", "turns", 0, 1]];
       let wa = 0, wb = 0;
       const rowsH = cats.map(([lb, k, dg, dir]) => {
@@ -1808,7 +1885,7 @@ const dash = {
         const wA = dir > 0 ? va / mx * 100 : (va ? mn / va * 100 : 100), wB = dir > 0 ? vb / mx * 100 : (vb ? mn / vb * 100 : 100);
         return `<div class="row2"><span class="v ${aw ? "win" : "lose"}">${aw ? "🏆" : ""}${fmt(va, dg)}</span><div class="bl"><i style="width:${wA.toFixed(0)}%;background:var(${a.cv})"></i></div><span class="mid">${lb}</span><div class="br"><i style="width:${wB.toFixed(0)}%;background:var(${b.cv})"></i></div><span class="v r ${bw ? "win" : "lose"}">${fmt(vb, dg)}${bw ? "🏆" : ""}</span></div>`;
       }).join("");
-      const duelSk = x => `<div style="text-align:center">${skierSVG({ mode: "swing", l: x.st.aL || x.st.p75 || 20, r: x.st.aR || x.st.p75 || 20, color: `var(${x.cv})`, slope: 15, period: x.st.rhythm ? x.st.rhythm * 2 : 2.8, label: dayLabel(x.d.key) })}<div class="q">Kante P75 ${fmt(x.st.p75, 0, "°")}</div></div>`;
+      const duelSk = x => `<div style="text-align:center">${skierSVG({ mode: "swing", l: x.st.aL || x.st.p75 || 20, r: x.st.aR || x.st.p75 || 20, color: `var(${x.cv})`, board: x.d.sport === "board", period: x.st.rhythm ? x.st.rhythm * 2 : 2.8, label: dayLabel(x.d.key) })}<div class="q">Kante P75 ${fmt(x.st.p75, 0, "°")}</div></div>`;
       $("#duel").innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${duelSk(a)}${duelSk(b)}</div><div class="board"><div><div class="n" style="color:var(${a.cv})" id="duelA">0</div><div class="d">${dayLabel(a.d.key)}</div></div><div class="n" style="color:var(--muted)">:</div><div><div class="n" style="color:var(${b.cv})" id="duelB">0</div><div class="d">${dayLabel(b.d.key)}</div></div></div>
         <div class="winner pop" style="animation-delay:1.1s">${wa === wb ? "🤝 Unentschieden" : `🏆 ${dayLabel((wa > wb ? a : b).d.key)} gewinnt das Duell`}</div>${rowsH}<p class="q" style="margin:8px 0 0">Kantenaufbau, Kantenwechsel und Streuung: weniger ist besser.</p>`;
       countUp($("#duelA"), wa, 0, 1100); countUp($("#duelB"), wb, 0, 1100); initSkiers($("#duel"));
@@ -1876,14 +1953,14 @@ function parseDayCSV(text, name) {
       avgL: N(o.kw_links), avgR: N(o.kw_rechts), max: N(o.kw_max), rhythm: N(o.rhythmus_s), cv: o.gleichmaessigkeit_pct == null ? null : 1 - N(o.gleichmaessigkeit_pct) / 100,
       par: N(o.ski_diff), gmax: N(o.max_g), dist: N(o.strecke_m), hm: N(o.hm_ab), altTop: N(o.hoehe_start_m), altBottom: N(o.hoehe_ende_m), vmax: N(o.vmax_kmh), vavg: N(o.vavg_kmh), slope: N(o.gefaelle_pct),
       score: N(o.score), sc: any ? sc : null, p75: N(o.kw_p75), streu: P(o.streuung_pct), flat: N(o.wechsel_s), t70: P(o.aufbau_pct), load: P(o.druck_pct), rad: N(o.radius_m),
-      symD: P(o.symmetrie_diff_pct), cover: P(o.datenqualitaet_pct), coach: o.fokus ? { key: o.fokus } : null };
+      symD: P(o.symmetrie_diff_pct), cover: P(o.datenqualitaet_pct), coach: o.fokus ? { key: o.fokus } : null, sport: o.sport || "ski" };
   });
   if (!R.length) throw new Error("keine Abfahrten gefunden");
   key = key || dstr(R[0].start);
   const T = (sec.KURVEN || []).map(o => ({ run: N(o.abfahrt), t: N(o.zeit_s), dir: o.richtung === "R" ? 1 : -1, peak: N(o.kantwinkel), l: N(o.kw_l), r: N(o.kw_r), g: N(o.max_g), dur: N(o.dauer_s),
     spd: N(o.tempo_kmh), alt: N(o.hoehe_m), t70: P(o.aufbau_pct), flat: N(o.wechsel_s), load: P(o.druck_pct), rad: N(o.radius_m) }));
   const G = (sec.GPS || []).map(o => [Date.parse(o.zeit), N(o.lat), N(o.lon), N(o.hoehe_m), o.tempo_kmh == null ? null : N(o.tempo_kmh) / 3.6, N(o.genauigkeit_m), null, null]);
-  return { key, src: "Datei", runs: R, turns: T, gps: G, name };
+  return { key, src: "Datei", runs: R, turns: T, gps: G, name, sport: daySport(R) };
 }
 
 /* ---------- Einrichtungs-Assistent ---------- */
@@ -1894,7 +1971,8 @@ const wizard = {
     this.side = k; this.step = 1; this.hold = 0;
     $("#wizCard").classList.remove("hidden");
     $("#wizTitle").textContent = `Sensor ${k === "L" ? "links" : "rechts"} einrichten`;
-    this.show("1/2", "Sensor fest am Schuh montieren, Schuh anziehen und <b>gerade auf ebenem Boden stehen</b>. Dann auf „Weiter“ tippen und kurz stillhalten.", 0, true);
+    this.show("1/2", settings.board ? "Sensor fest am <b>vorderen Boot</b> (oder an der Bindung) montieren, aufs Board stellen, <b>Board flach</b>. Dann auf „Weiter“ tippen und kurz stillhalten."
+      : "Sensor fest am Schuh montieren, Schuh anziehen und <b>gerade auf ebenem Boden stehen</b>. Dann auf „Weiter“ tippen und kurz stillhalten.", 0, true);
     $("#wizCard").scrollIntoView({ behavior: "smooth", block: "center" }); render();
   },
   show(step, html, pct, btn) { $("#wizStep").textContent = step; $("#wizText").innerHTML = html; $("#wizBar").style.width = pct + "%"; $("#wizNext").classList.toggle("hidden", !btn); },
@@ -1906,7 +1984,7 @@ const wizard = {
       this.d0 = avgDown(l, 1000);
       if (!this.d0) { this.cancel("Keine Daten – Sensor verbunden?"); return; }
       this.step = 2;
-      this.show("2/2", "Jetzt <b>Knie und Schuh nach RECHTS kippen</b> (wie in einer Rechtskurve) und etwa eine Sekunde halten.", 50, false);
+      this.show("2/2", settings.board ? "Jetzt das Board auf die <b>ZEHENKANTE (Frontside)</b> kippen und etwa eine Sekunde halten." : "Jetzt <b>Knie und Schuh nach RECHTS kippen</b> (wie in einer Rechtskurve) und etwa eine Sekunde halten.", 50, false);
       this.timer = setInterval(() => this.watch(), 100);
     } else if (this.step === 3) this.close();
   },
@@ -1915,7 +1993,7 @@ const wizard = {
     const ang = Math.acos(Math.max(-1, Math.min(1, dot(d, this.d0)))) * DEG;
     this.hold = ang > 12 ? this.hold + 100 : 0;
     $("#wizBar").style.width = (50 + Math.min(50, this.hold / 16)) + "%";
-    $("#wizText").innerHTML = `Jetzt <b>nach RECHTS kippen</b> und halten … aktuell ${ang.toFixed(0)}°`;
+    $("#wizText").innerHTML = `Jetzt <b>${settings.board ? "auf die Zehenkante" : "nach RECHTS"} kippen</b> und halten … aktuell ${ang.toFixed(0)}°`;
     if (this.hold >= 800) {
       clearInterval(this.timer);
       const d1 = avgDown(l, 600), n = cross(this.d0, d1);
@@ -1923,7 +2001,7 @@ const wizard = {
       l.geo = { d0: this.d0, n: norm(n), inv: false, wiz: true }; saveGeo(this.side);
       log(`${this.side}: eingerichtet – Kippachse ${l.geo.n.map(x => x.toFixed(2)).join(" / ")}`, "ok");
       this.step = 3;
-      this.show("fertig", `Fertig ✓ Rechts kippen ergibt jetzt positive Winkel (aktuell ${angleOf(this.side, l.latest).toFixed(0)}°).`, 100, true);
+      this.show("fertig", `Fertig ✓ ${settings.board ? "Zehenkante (Frontside)" : "Rechts kippen"} ergibt jetzt positive Winkel (aktuell ${angleOf(this.side, l.latest).toFixed(0)}°).`, 100, true);
       $("#wizNext").textContent = "Schließen";
     }
   },
@@ -2058,8 +2136,16 @@ log(navigator.bluetooth ? "Web Bluetooth verfügbar" : "Kein Web Bluetooth in di
 if (!window.isSecureContext) log("Seite läuft nicht über https – Web Bluetooth braucht eine https-Adresse", "warn");
 db.get("gps-" + dstr(Date.now())).then(g => { if (g && g.pts && !gps.track.length) gps.track = g.pts; });
 $("#sumRing").innerHTML = ringHTML("ringRun");
-$("#liveSkier").innerHTML = skierSVG({ mode: "live", slope: 15, label: "Kante jetzt" }); initSkiers($("#liveSkier"));
-$("#trackBtn").addEventListener("click", () => currentSummary && trackPlayer.play($("#trackCv"), currentSummary.turns || []));
+function renderLiveSkier() { $("#liveSkier").innerHTML = skierSVG({ mode: "live", board: settings.board, label: "Kante jetzt" }); initSkiers($("#liveSkier")); }
+renderLiveSkier(); applySportLabels();
+$("#setBoard").checked = !!settings.board;
+$("#setBoard").addEventListener("change", () => {
+  settings.board = $("#setBoard").checked; save("skisense.settings", settings);
+  if (settings.board && links.R.state !== "idle") links.R.disconnect();
+  applySportLabels(); renderLiveSkier(); renderRuns(); render();
+  log(settings.board ? "Snowboard-Modus an – ein Sensor am vorderen Boot, danach „Einrichten“" : "Ski-Modus an");
+});
+$("#trackBtn").addEventListener("click", () => { if (!currentSummary) return; trackPlayer.sport = currentSummary.sport; trackPlayer.play($("#trackCv"), currentSummary.turns || []); });
 $("#sumFocus").addEventListener("click", ev => {
   const b = ev.target.closest("[data-metro]"); if (!b) return;
   if (metro.on) { metro.stop(); b.textContent = `▶ Takt-Trainer (${(+b.dataset.metro).toFixed(1)} s pro Kurve)`; log("Takt-Trainer gestoppt"); }
