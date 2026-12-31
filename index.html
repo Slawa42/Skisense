@@ -937,6 +937,8 @@ function analyze(run, opt = {}) {
   }
   for (let i = 1; i < T.length; i++) { const pv = T[i - 1], c = T[i]; if (c.dir !== pv.dir && c.start - pv.last < 2) c.flat = c.start - pv.last; }
   const g = run.gps || [];
+  // Trockentest (Wohnzimmer/Keller): GPS vorhanden, aber keine Strecke und kein Tempo → Carve/Drift und Score nicht bewerten
+  const gr0 = gpsRun(g, t0, t1), dry = g.length >= 3 && gr0.dist != null && gr0.dist < 30 && (gr0.vmax || 0) < 5;
   for (const x of T) {
     const f = nearestFix(g, t0 + x.peakT * 1000);
     x.spd = f && f[4] != null ? f[4] * 3.6 : null; x.alt = f ? f[3] : null;
@@ -975,9 +977,9 @@ function analyze(run, opt = {}) {
     x.out = x.dir > 0 ? (pL ?? pR) : (pR ?? pL); x.inn = x.dir > 0 ? pR : pL; if (pL == null || pR == null) x.inn = null;
     const dm = Math.max(x.dL ?? -1, x.dR ?? -1);
     x.drift = dm >= 0 ? dm : null;
-    x.carve = x.drift != null ? x.drift <= 8 : (x.peak >= 22 && (x.load == null || x.load >= 0.85));
+    x.carve = dry ? null : x.drift != null ? x.drift <= 8 : (x.peak >= 22 && (x.load == null || x.load >= 0.85));
     // Endet ein Drift im Stillstand (Abschwingen/Bremsen), zählt er nicht als gedriftete Kurve
-    if (!x.carve) {
+    if (x.carve === false) {
       let stop = false, still = 0, hasV = false;
       for (let j = x.ib; j < Math.min(sm.length, x.ib + 100); j++) { // bis 4 s nach Kurvenende
         const q = sm[j]; if (!q) continue;
@@ -1013,7 +1015,7 @@ function analyze(run, opt = {}) {
   const wt = bad.length ? bad.reduce((a, b) => (b.drift || 0) > (a.drift || 0) ? b : a) : T.length > 3 ? T.reduce((a, b) => b.peak < a.peak ? b : a) : null;
   const turnRef = x => x ? { n: T.indexOf(x) + 1, t: +x.peakT.toFixed(2), dir: x.dir, peak: +x.peak.toFixed(0), drift: x.drift == null ? null : +x.drift.toFixed(0), carve: x.carve, fwd: x.fwd == null ? null : +x.fwd.toFixed(0) } : null;
   const sc = { kante: lin(p75, 20, 60), sym: lin(symD, 0.25, 0.02), timing: lin(t70, 0.55, 0.25), wechsel: lin(flat, 0.6, 0.08),
-    konstanz: lin(streu, 0.35, 0.08), rhythmus: lin(cv, 0.45, 0.1), druck: lin(load, 0.6, 0.95), carving: T.length >= 4 ? lin(carvePct, 0.3, 0.9) : null,
+    konstanz: lin(streu, 0.35, 0.08), rhythmus: lin(cv, 0.45, 0.1), druck: lin(load, 0.6, 0.95), carving: T.length >= 4 && !dry ? lin(carvePct, 0.3, 0.9) : null,
     parallel: aDiff == null ? null : lin(Math.max(0, aDiff), 10, 2), vorlage: vorlageScore(fwdAvg, powder) };
   const scv = Object.values(sc).filter(v => v != null);
   return Object.assign({
@@ -1022,7 +1024,7 @@ function analyze(run, opt = {}) {
     p75, streu, flat, t70, load, rad: rads.length ? quant(rads, 0.5) : null, symD, sc,
     aDiff, fwdAvg, backN, best: turnRef(bt), worst: turnRef(wt === bt ? null : wt),
     nCarve, nDrift, nStop, carvePct, driftAvg: drifts.length ? avg(drifts) : null, talR, bergR, talL, bergL,
-    score: T.length >= 6 ? scoreFrom(sc, powder) : null, powder, fwdComp, slopeAvgT, cover: pts.length ? pts.filter(q => q).length / pts.length : 0, sport: run.sport || sportNow()
+    score: T.length >= 6 && !dry ? scoreFrom(sc, powder) : null, dry, powder, fwdComp, slopeAvgT, cover: pts.length ? pts.filter(q => q).length / pts.length : 0, sport: run.sport || sportNow()
   }, gpsRun(g, t0, t1));
 }
 const DRILLS = {
@@ -1286,7 +1288,7 @@ function buildMeta(run, m, nr) {
   const c = coach(m), r1 = v => v == null ? null : +v.toFixed(3);
   return { id: run.id, nr, sport: run.sport || sportNow(), start: run.start, end: run.end || Date.now(), n: m.n, nL: m.nL, nR: m.nR, avgL: m.avgL, avgR: m.avgR, max: m.max,
     rhythm: m.rhythm, cv: m.cv, par: m.par, gmax: m.gmax, dur: m.dur, dist: m.dist, vmax: m.vmax, vavg: m.vavg, hm: m.hm,
-    altTop: m.altTop, altBottom: m.altBottom, slope: m.slope,
+    altTop: m.altTop, altBottom: m.altBottom, slope: m.slope, dry: m.dry || undefined,
     nCarve: m.nCarve, nDrift: m.nDrift, nStop: m.nStop, carvePct: r1(m.carvePct),
     aDiff: m.aDiff == null ? null : +m.aDiff.toFixed(1), fwdAvg: m.fwdAvg == null ? null : +m.fwdAvg.toFixed(1), backN: m.backN, best: m.best, worst: m.worst,
     powder: !!m.powder, fwdComp: m.fwdComp == null ? null : +m.fwdComp.toFixed(2), slopeAvgT: m.slopeAvgT == null ? null : +m.slopeAvgT.toFixed(1), driftAvg: m.driftAvg == null ? null : +m.driftAvg.toFixed(1),
@@ -1337,7 +1339,7 @@ function dayCSV(d) {
     f(r.score, 0), ...SC_COLS.map(c => f(r.sc ? r.sc[c[0]] : null, 0)), f(r.p75), f(r.streu == null ? null : r.streu * 100, 0), f(r.flat, 2),
     f(r.t70 == null ? null : r.t70 * 100, 0), f(r.load == null ? null : r.load * 100, 0), f(r.rad, 0), f(r.symD == null ? null : r.symD * 100, 0),
     f(r.cover == null ? null : r.cover * 100, 0), r.coach && r.coach.key ? r.coach.key : "", r.sport || "ski",
-    r.nCarve ?? "", r.nDrift ?? "", r.nStop ?? "", f(r.carvePct == null ? null : r.carvePct * 100, 0), f(r.driftAvg), f(r.talR), f(r.bergR), f(r.talL), f(r.bergL), f(r.aDiff), f(r.fwdAvg), r.backN ?? "", r.powder ? "tiefschnee" : "piste", f(r.slopeAvgT), f(r.fwdComp == null ? null : r.fwdComp * 100, 0)].join(","));
+    r.nCarve ?? "", r.nDrift ?? "", r.nStop ?? "", f(r.carvePct == null ? null : r.carvePct * 100, 0), f(r.driftAvg), f(r.talR), f(r.bergR), f(r.talL), f(r.bergL), f(r.aDiff), f(r.fwdAvg), r.backN ?? "", r.dry ? "trocken" : r.powder ? "tiefschnee" : "piste", f(r.slopeAvgT), f(r.fwdComp == null ? null : r.fwdComp * 100, 0)].join(","));
   out.push("# KURVEN", "abfahrt,zeit_s,richtung,kantwinkel,kw_l,kw_r,max_g,dauer_s,tempo_kmh,hoehe_m,aufbau_pct,wechsel_s,druck_pct,radius_m,kante_ski_l,kante_ski_r,drift_ski_l,drift_ski_r,typ,vorlage_deg");
   for (const t of d.turns) out.push([t.run, f(t.t, 2), t.dir > 0 ? "R" : "L", f(t.peak), f(t.l), f(t.r), f(t.g, 2), f(t.dur, 2), f(t.spd), f(t.alt, 0),
     f(t.t70 == null ? null : t.t70 * 100, 0), f(t.flat, 2), f(t.load == null ? null : t.load * 100, 0), f(t.rad, 0),
@@ -1482,7 +1484,7 @@ async function setPowder(meta, on, opts = {}) {
   meta.powder = on;
   if (meta.sc) meta.sc.vorlage = vorlageScore(meta.fwdAvg, on);
   if (meta.turns) meta.backN = meta.turns.filter(t => t[18] != null && t[18] < (on ? -8 : 2)).length;
-  meta.score = (meta.n || 0) >= 6 && meta.sc ? scoreFrom(meta.sc, on) : null;
+  meta.score = (meta.n || 0) >= 6 && meta.sc && !meta.dry ? scoreFrom(meta.sc, on) : null;
   meta.coach = coach(meta); meta.tips = [meta.coach.befund];
   if (!opts.file) {
     save("skisense.runs", runs);
@@ -1945,7 +1947,7 @@ function showSummary(meta, m) {
   $("#sumCard").classList.remove("hidden");
   $("#sumTitle").textContent = `Abfahrt ${meta.nr} · ${tstr(meta.start)}`;
   $("#sumSub").textContent = [mmss(meta.dur), meta.n + " Kurven", meta.hm != null ? fmt(meta.hm, 0, " Hm") : null, meta.vmax != null ? fmt(meta.vmax, 0, " km/h max") : null,
-    meta.slope != null ? fmt(meta.slope, 0, " % Gefälle") : null, meta.powder ? "❄️ Tiefschnee-Bewertung" : null].filter(Boolean).join(" · ");
+    meta.slope != null ? fmt(meta.slope, 0, " % Gefälle") : null, meta.dry ? "🏠 Trockentest – keine Fahrt erkannt, ohne Score und Carve/Drift" : meta.powder ? "❄️ Tiefschnee-Bewertung" : null].filter(Boolean).join(" · ");
   $("#sumPw").style.cssText = meta.powder ? "background:var(--accent);color:#fff" : ""; $("#sumPw").title = meta.powder ? "Als Piste bewerten" : "Als Tiefschnee bewerten";
   const pv = prevRun(meta);
   setRing("ringRun", meta.score);
@@ -2335,7 +2337,7 @@ function parseDayCSV(text, name) {
       par: N(o.ski_diff), gmax: N(o.max_g), dist: N(o.strecke_m), hm: N(o.hm_ab), altTop: N(o.hoehe_start_m), altBottom: N(o.hoehe_ende_m), vmax: N(o.vmax_kmh), vavg: N(o.vavg_kmh), slope: N(o.gefaelle_pct),
       score: N(o.score), sc: any ? sc : null, p75: N(o.kw_p75), streu: P(o.streuung_pct), flat: N(o.wechsel_s), t70: P(o.aufbau_pct), load: P(o.druck_pct), rad: N(o.radius_m),
       symD: P(o.symmetrie_diff_pct), cover: P(o.datenqualitaet_pct), coach: o.fokus ? { key: o.fokus } : null, sport: o.sport || "ski",
-      nCarve: N(o.carve_n), nDrift: N(o.drift_n), nStop: N(o.stopp_n), carvePct: P(o.carve_pct), driftAvg: N(o.drift_avg_deg), talR: N(o.talski_rechtskurve), bergR: N(o.bergski_rechtskurve), talL: N(o.talski_linkskurve), bergL: N(o.bergski_linkskurve), aDiff: N(o.a_stellung_deg), fwdAvg: N(o.vorlage_deg), backN: N(o.ruecklage_n), powder: o.untergrund === "tiefschnee", slopeAvgT: N(o.hang_scheitel_deg), fwdComp: P(o.hangkomp_pct) };
+      nCarve: N(o.carve_n), nDrift: N(o.drift_n), nStop: N(o.stopp_n), carvePct: P(o.carve_pct), driftAvg: N(o.drift_avg_deg), talR: N(o.talski_rechtskurve), bergR: N(o.bergski_rechtskurve), talL: N(o.talski_linkskurve), bergL: N(o.bergski_linkskurve), aDiff: N(o.a_stellung_deg), fwdAvg: N(o.vorlage_deg), backN: N(o.ruecklage_n), powder: o.untergrund === "tiefschnee", dry: o.untergrund === "trocken" || undefined, slopeAvgT: N(o.hang_scheitel_deg), fwdComp: P(o.hangkomp_pct) };
   });
   if (!R.length) throw new Error("keine Abfahrten gefunden");
   key = key || dstr(R[0].start);
